@@ -25,18 +25,15 @@ class MyModel(nn.Module):
 
 
 class MyLoss(nn.Module):
-    def __init__(self, hidden_grid_dim):
+    def __init__(self, hidden_grid_dim, reg):
         super(MyLoss, self).__init__()
 
-        self.reg = 0.1  # todo: pass as arg
-
-        # -- performance loss
+        # -- loss params
         self.loss_task = nn.CrossEntropyLoss()
-
-        # -- 3D grid of neurons
-        grid = torch.cartesian_prod(*[torch.arange(hidden_grid_dim[i]).float() for i in range(3)])
+        self.reg = reg
 
         # -- Euclidean distances between neurons
+        grid = torch.cartesian_prod(*[torch.arange(hidden_grid_dim[i]).float() for i in range(3)])
         self.dist_mat = torch.cdist(grid, grid, p=2)
 
     def forward(self, logits, label, W):
@@ -67,12 +64,13 @@ def main():
     # todo: weight init: orth
 
     # -- optimization params
-    optim = torch.optim.Adam(model.parameters(), lr=0.001)  # todo: check lr in the paper
-    loss_func = MyLoss(hidden_grid_dim=(5, 5, 4))
+    optim = torch.optim.Adam(model.parameters(), lr=0.001)
+    loss_func = MyLoss(hidden_grid_dim=(5, 5, 4), reg=0.1)
+    n_epochs = 100  # todo: epoch as arg
 
     # -- train
     model.train()
-    for epoch in range(100):  # todo: epoch as arg
+    for epoch in range(n_epochs):
         for i, (trial, label) in enumerate(train_loader):
             # -- decision
             logits = model(trial)
@@ -87,7 +85,7 @@ def main():
             loss_, acc = stats(model, loss_func, test_trial, test_label)
 
             # --log
-            if i % 10 == 0:  # todo: change to test stats
+            if i % 10 == 0:
                 print(f'Epoch: {epoch}, Batch: {i}, Loss: {loss.item():.6f}, accuracy: {accuracy(logits, label):.6f}, '
                       f'test loss: {loss_:.6f}, test accuracy: {acc:.6f}')
 
