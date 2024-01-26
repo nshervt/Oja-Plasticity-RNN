@@ -52,6 +52,9 @@ class MyLoss(nn.Module):
 
 def main():
 
+    # -- set seed
+    torch.manual_seed(0)
+
     # -- load data
     train_dataset = MazeDataset(n_data=5120, train=True)
     train_loader = DataLoader(train_dataset, batch_size=128, shuffle=True)
