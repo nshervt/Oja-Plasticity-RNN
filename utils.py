@@ -23,7 +23,7 @@ def accuracy(logits, label):
 def stats(model, loss_func, test_trial, test_label):
     with torch.no_grad():
         logits = model(test_trial)
-        loss = loss_func(logits, test_label)
+        loss = loss_func(logits, test_label, model.rnn1.weight_hh_l0)
 
         acc = accuracy(logits, test_label)
 

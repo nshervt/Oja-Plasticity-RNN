@@ -8,10 +8,10 @@ from utils import accuracy, stats
 
 
 class MyModel(nn.Module):
-    def __init__(self, input_size):
+    def __init__(self, input_size, hidden_size):
         super(MyModel, self).__init__()
         # self.gaussian_noise = nn.GaussianNoise(0.05)  # find pytorch equivalent of this.
-        self.rnn1 = nn.RNN(input_size=input_size, hidden_size=100, nonlinearity='relu', batch_first=True,
+        self.rnn1 = nn.RNN(input_size=input_size, hidden_size=hidden_size, nonlinearity='relu', batch_first=True,
                                  bidirectional=False)
         # todo: try adding orth initializer to RNN layer later. Doesn't seem to have it natively in pytorch.
 
@@ -24,6 +24,32 @@ class MyModel(nn.Module):
         return self.fc1(x[:, -1, :])
 
 
+class MyLoss(nn.Module):
+    def __init__(self, hidden_grid_dim):
+        super(MyLoss, self).__init__()
+
+        self.reg = 0.1  # todo: pass as arg
+
+        # -- performance loss
+        self.loss_task = nn.CrossEntropyLoss()
+
+        # -- 3D grid of neurons
+        grid = torch.cartesian_prod(*[torch.arange(hidden_grid_dim[i]).float() for i in range(3)])
+
+        # -- Euclidean distances between neurons
+        self.dist_mat = torch.cdist(grid, grid, p=2)
+
+    def forward(self, logits, label, W):
+
+        # -- compute communicability matrix
+        W_abs = abs(W)
+        degree_matrix_ = torch.diag(W_abs.sum(dim=1) ** (-0.5))
+        W_norm = torch.matmul(torch.matmul(degree_matrix_, W_abs), degree_matrix_)
+        C = torch.matrix_exp(W_norm).fill_diagonal_(0.)
+
+        return self.loss_task(logits, label) + self.reg * (W_abs * self.dist_mat * C).norm(p=1)
+
+
 def main():
 
     # -- load data
@@ -34,12 +60,12 @@ def main():
     test_trial, test_label = test_dataset[:]
 
     # -- model params
-    model = MyModel(input_size=8)
+    model = MyModel(input_size=8, hidden_size=100)
     # todo: weight init: orth
 
     # -- optimization params
     optim = torch.optim.Adam(model.parameters(), lr=0.001)  # todo: check lr in the paper
-    loss_func = nn.CrossEntropyLoss()
+    loss_func = MyLoss(hidden_grid_dim=(5, 5, 4))
 
     # -- train
     model.train()
@@ -47,7 +73,7 @@ def main():
         for i, (trial, label) in enumerate(train_loader):
             # -- decision
             logits = model(trial)
-            loss = loss_func(logits, label)
+            loss = loss_func(logits, label, model.rnn1.weight_hh_l0)
 
             # -- update weights
             optim.zero_grad()
