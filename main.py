@@ -1,10 +1,14 @@
+import os
 import torch
+import datetime
+import numpy as np
 
 from torch import nn
+from random import randrange
 from torch.utils.data import DataLoader
 
+from utils import stats, log
 from Dataset import MazeDataset
-from utils import accuracy, stats
 
 
 class MyModel(nn.Module):
@@ -52,6 +56,14 @@ def main():
     # -- set seed
     torch.manual_seed(0)
 
+    # -- log params
+    test_dir = 'se'  # 'vanilla', 'se', 'ws'
+    res_dir = f'./results/{test_dir}/{datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")}_{str(randrange(40))}'
+
+    # -- create results directory  # todo: take to check_args function
+    if not os.path.exists(res_dir):
+        os.makedirs(res_dir)
+
     # -- load data
     train_dataset = MazeDataset(n_data=5120, train=True)
     train_loader = DataLoader(train_dataset, batch_size=128, shuffle=True)
@@ -64,9 +76,14 @@ def main():
     # todo: weight init: orth
 
     # -- optimization params
-    optim = torch.optim.Adam(model.parameters(), lr=0.001)
-    loss_func = MyLoss(hidden_grid_dim=(5, 5, 4), reg=0.1)
-    n_epochs = 100  # todo: epoch as arg
+    reg = 0.1
+    lr = 0.001
+    n_epochs = 20  # todo: epoch as arg
+    optim = torch.optim.Adam(model.parameters(), lr=lr)
+    loss_func = MyLoss(hidden_grid_dim=(5, 5, 4), reg=reg)
+
+    # -- store hidden weight connectivity
+    np.save(f'{res_dir}/hh_weights_0.npy', model.rnn1.weight_hh_l0.detach().numpy())
 
     # -- train
     model.train()
@@ -81,13 +98,14 @@ def main():
             loss.backward()
             optim.step()
 
-            # -- stats
-            loss_, acc = stats(model, loss_func, test_trial, test_label)
+        # -- log
+        loss_, acc = stats(model, loss_func, test_trial, test_label)
+        print(f'Epoch: {epoch}, Loss: {loss_:.6f}, accuracy: {acc:.6f}')
 
-            # --log
-            if i % 10 == 0:
-                print(f'Epoch: {epoch}, Batch: {i}, Loss: {loss.item():.6f}, accuracy: {accuracy(logits, label):.6f}, '
-                      f'test loss: {loss_:.6f}, test accuracy: {acc:.6f}')
+        # -- store stats
+        log([loss_], f'{res_dir}/loss.txt')
+        log([acc], f'{res_dir}/acc.txt')
+        np.save(f'{res_dir}/hh_weights_{epoch+1}.npy', model.rnn1.weight_hh_l0.detach().numpy())
 
 
 if __name__ == '__main__':

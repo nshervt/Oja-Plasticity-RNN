@@ -1,7 +1,13 @@
 import torch
+import numpy as np
 
 from torch.nn import functional as F
 
+
+def log(data, filename):
+    with open(filename, 'a') as f:
+        np.savetxt(f, np.array(data), newline=' ', fmt='%0.6f')
+        f.writelines('\n')
 
 def accuracy(logits, label):
     """
