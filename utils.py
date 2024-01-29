@@ -9,6 +9,7 @@ def log(data, filename):
         np.savetxt(f, np.array(data), newline=' ', fmt='%0.6f')
         f.writelines('\n')
 
+
 def accuracy(logits, label):
     """
         Compute accuracy.
