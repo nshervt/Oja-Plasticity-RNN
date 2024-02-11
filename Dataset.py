@@ -88,7 +88,7 @@ class DMTSDataset(Dataset):
         # -- resize image
         width, height = image.size
 
-        return image.resize((int(np.ceil(width / height * image_height)), image_height), Image.ANTIALIAS)
+        return image.resize((int(np.ceil(width / height * image_height)), image_height), Image.LANCZOS)
 
     def observation(self, image_paths, image_types, canvas_height=100, img_height=30, bg_color=None):
 

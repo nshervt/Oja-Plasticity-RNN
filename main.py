@@ -46,7 +46,9 @@ class MyModel(nn.Module):
             x = self.relu(x)
             x = self.mxpl(x)
 
-            x = x.view(batch_size, seq_len, -1)
+            x = x.reshape(x.size(0), -1)
+            x = x.view(batch_size, seq_len, x.size(1))  # todo: check if this is correct
+
         else:
             x = x.view(x.size(0), x.size(1), -1).float()
 
