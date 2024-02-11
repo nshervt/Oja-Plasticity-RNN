@@ -33,14 +33,14 @@ class MyLoss(nn.Module):
         super(MyLoss, self).__init__()
 
         # -- loss params
-        self.loss_task = nn.CrossEntropyLoss()
+        self.loss_task = nn.MSELoss()
         self.reg = reg
 
         # -- Euclidean distances between neurons
         grid = torch.cartesian_prod(*[torch.arange(hidden_grid_dim[i]).float() for i in range(3)])
         self.dist_mat = torch.cdist(grid, grid, p=2)
 
-    def forward(self, logits, label, W):
+    def forward(self, logits, label, W, periods):
 
         # -- compute communicability matrix
         W_abs = abs(W)
@@ -48,7 +48,17 @@ class MyLoss(nn.Module):
         W_norm = torch.matmul(torch.matmul(degree_matrix_, W_abs), degree_matrix_)
         C = torch.matrix_exp(W_norm).fill_diagonal_(0.)
 
-        return self.loss_task(logits, label) + self.reg * (W_abs * self.dist_mat * C).norm(p=1)
+        # -- compute prediction loss
+        loss_weights = {'delay': 1., 'stimulus': 1., 'test': 3.}
+        loss = 0.
+        idx = 0
+        for period in periods:
+            loss += loss_weights[period['name']] * self.loss_task(logits[:, idx:idx+period['duration'], :],
+                                                                  label[:, idx:idx+period['duration'], :])
+            idx += period['duration']
+
+        # -- compute spatially regularized loss
+        return loss #+ self.reg * (W_abs * self.dist_mat * C).norm(p=1)
 
 
 def main():
@@ -91,7 +101,7 @@ def main():
         for i, (trial, label) in enumerate(train_loader):
             # -- decision
             logits = model(trial)
-            loss = loss_func(logits, label, model.rnn1.weight_hh_l0)
+            loss = loss_func(decision, label, model.rnn1.weight_hh_l0, dataset.periods)
 
             # -- update weights
             optim.zero_grad()
@@ -99,7 +109,7 @@ def main():
             optim.step()
 
         # -- log
-        loss_, acc = stats(model, loss_func, test_trial, test_label)
+        loss_, acc = stats(model, loss_func, test_trial, test_label, dataset.periods)
         print(f'Epoch: {epoch}, Loss: {loss_:.6f}, accuracy: {acc:.6f}')
 
         # -- store stats

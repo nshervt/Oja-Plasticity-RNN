@@ -34,11 +34,14 @@ def accuracy(pred, target):  # todo: make this function more efficient eg torch.
 
     return correct_quarters / total_samples
 
-def stats(model, loss_func, test_trial, test_label):
+
+def stats(model, loss_func, test_trial, test_label, periods):
     with torch.no_grad():
-        logits = model(test_trial)
-        loss = loss_func(logits, test_label, model.rnn1.weight_hh_l0)
+        # -- predict
+        decision = model(test_trial)
 
         acc = accuracy(logits, test_label)
+        # -- compute stats
+        loss = loss_func(decision, test_label, model.rnn1.weight_hh_l0, periods)
 
     return loss.item(), acc
