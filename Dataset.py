@@ -32,7 +32,7 @@ class DMTSDataset(Dataset):
     def __init__(self):
 
         # -- set the observation and sample sizes
-        self.canvas_size = 180
+        self.canvas_size = 80
         image_size = int(np.ceil(0.3 * self.canvas_size))
 
         # -- data directory
@@ -75,10 +75,10 @@ class DMTSDataset(Dataset):
 
         self.trials_path = [f'{data_dir}/trials/{f}' for f in os.listdir(f'{data_dir}/trials')]
         # fixme: Seems it is standard to represent 0.5 s with 30 timesteps. Change if necessary.
-        self.periods = [{'name': 'delay', 'duration': 30},
-                        {'name': 'stimulus', 'duration': 30},
-                        {'name': 'delay', 'duration': 120},
-                        {'name': 'test', 'duration': 30}]
+        self.periods = [{'name': 'delay', 'duration': 3},  # todo: optionally pass through input argument.
+                        {'name': 'stimulus', 'duration': 3},
+                        {'name': 'delay', 'duration': 12},
+                        {'name': 'test', 'duration': 3}]
 
     def compute_offset(self, canvas_height, width, height, sample_type):
 
@@ -170,7 +170,6 @@ class DMTSDataset(Dataset):
 
     def __getitem__(self, idx):
 
-        import matplotlib.pyplot as plt
         # todo: review implementations below, test it by running the script below.
         # -- open sample
         stimulus = np.array(Image.open(self.trials_path[idx] + '/stimulus.png'))
