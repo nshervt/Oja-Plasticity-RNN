@@ -5,10 +5,10 @@ import numpy as np
 
 from torch import nn
 from random import randrange
-from torch.utils.data import DataLoader
+from torch.utils.data import DataLoader, RandomSampler
 
 from utils import stats, log
-from Dataset import MazeDataset
+from Dataset import DMTSDataset, DataProcess
 
 
 class MyModel(nn.Module):
@@ -74,12 +74,19 @@ def main():
     if not os.path.exists(res_dir):
         os.makedirs(res_dir)
 
+    # -- data params
+    n_seq = 10  # todo: pass as arg
+    batch_size = 10  # todo: pass as arg
+    n_batch = 3  # todo: pass as arg
+    data_process = DataProcess(n_seq, batch_size)
+
     # -- load data
-    train_dataset = MazeDataset(n_data=5120, train=True)
-    train_loader = DataLoader(train_dataset, batch_size=128, shuffle=True)
-    test_dataset = MazeDataset(n_data=200, train=False)
-    # test_loader = DataLoader(test_dataset, batch_size=200, shuffle=True)
-    test_trial, test_label = test_dataset[:]
+    dataset = DMTSDataset()
+    train_sampler = RandomSampler(dataset, replacement=True, num_samples=n_seq*batch_size*n_batch)
+    train_loader = DataLoader(dataset, sampler=train_sampler, batch_size=n_seq*batch_size)
+    test_sampler = RandomSampler(dataset, replacement=True, num_samples=15)
+    test_loader = DataLoader(dataset, sampler=test_sampler, batch_size=15)
+    test_trial, test_label = next(iter(test_loader))
 
     # -- model params
     model = MyModel(input_size=8, hidden_size=100)
@@ -100,7 +107,9 @@ def main():
     for epoch in range(n_epochs):
         for i, (trial, label) in enumerate(train_loader):
             # -- decision
-            logits = model(trial)
+            trial, label = data_process(trial, label)  # todo: take to model.forward
+            decision = model(trial)
+            decision, label = data_process.reversed(decision, label)  # todo: take to loss_func.forward
             loss = loss_func(decision, label, model.rnn1.weight_hh_l0, dataset.periods)
 
             # -- update weights
