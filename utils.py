@@ -10,22 +10,29 @@ def log(data, filename):
         f.writelines('\n')
 
 
-def accuracy(logits, label):
-    """
-        Compute accuracy.
+def get_quarter(coord):
+    x, y = coord
+    if x >= 0 and y >= 0:
+        return 1
+    elif x < 0 and y >= 0:
+        return 2
+    elif x < 0 and y < 0:
+        return 3
+    else:
+        return 4
 
-    The function computes the accuracy of the predicted logits compared to the
-    ground truth labels.
 
-    :param logits: (torch.Tensor) predicted logits,
-    :param label: (torch.Tensor) ground truth labels,
-    :return: accuracy of the predicted logits.
-    """
-    # -- obtain predicted class labels
-    pred = F.softmax(logits, dim=1).argmax(dim=1)
+def accuracy(pred, target):  # todo: make this function more efficient eg torch.eq(pred, label).sum().item()/len(label)
 
-    return torch.eq(pred, label).sum().item() / len(label)
+    total_samples = pred.shape[0]
+    correct_quarters = 0
+    for pred_coord, target_coord in zip(pred, target):
+        pred_quarter = get_quarter(pred_coord)
+        target_quarter = get_quarter(target_coord)
+        if pred_quarter == target_quarter:
+            correct_quarters += 1
 
+    return correct_quarters / total_samples
 
 def stats(model, loss_func, test_trial, test_label):
     with torch.no_grad():
