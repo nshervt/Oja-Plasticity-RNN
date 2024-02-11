@@ -40,8 +40,8 @@ def stats(model, loss_func, test_trial, test_label, periods):
         # -- predict
         decision = model(test_trial)
 
-        acc = accuracy(logits, test_label)
         # -- compute stats
         loss = loss_func(decision, test_label, model.rnn1.weight_hh_l0, periods)
+        acc = accuracy(decision[:, -1, :], test_label[:, -1, :])  # todo: currently looking at the last frame only
 
     return loss.item(), acc
