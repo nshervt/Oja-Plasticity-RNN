@@ -185,3 +185,41 @@ class DMTSDataset(Dataset):
         observation, decision = self.generate_trial(stimulus, test, label)
 
         return np.array(observation), np.array(decision)  # todo: make torch later, maybe define transform in __init__
+
+
+class DataProcess:
+    """
+        processor class.
+
+    """
+    def __init__(self, n_seq, batch_size):
+        """
+            Initialize the DataProcess object.
+
+        """
+        self.n_seq = n_seq
+        self.batch_size = batch_size
+
+    def __call__(self, trial, label):
+        """
+            Processing data.
+
+        """
+        # -- reshape  # fixme: can we write this with one reshape only?
+        trial = trial.view(self.batch_size, self.n_seq, *trial.shape[1:]).reshape(self.batch_size, -1, *trial.shape[2:])
+        label = label.view(self.batch_size, self.n_seq, *label.shape[1:]).reshape(self.batch_size, -1, *label.shape[2:])
+
+        return trial.float(), label.float()
+
+    def reversed(self, decision, label):
+        """
+            Reversing the processing.
+
+        """
+        # -- reshape
+        decision = decision.view(self.batch_size, self.n_seq, -1, *decision.shape[2:]).\
+            reshape(self.batch_size*self.n_seq, -1, *decision.shape[2:])
+        label = label.view(self.batch_size, self.n_seq, -1, *label.shape[2:]).\
+            reshape(self.batch_size*self.n_seq, -1, *label.shape[2:])
+
+        return decision, label
