@@ -171,13 +171,14 @@ class DataProcess:
         processor class.
 
     """
-    def __init__(self, n_seq, batch_size):
+    def __init__(self, n_seq, batch_size, device='cpu'):
         """
             Initialize the DataProcess object.
 
         """
         self.n_seq = n_seq
         self.batch_size = batch_size
+        self.device = device
 
     def __call__(self, trial, label):
         """
@@ -188,7 +189,7 @@ class DataProcess:
         trial = trial.view(self.batch_size, self.n_seq, *trial.shape[1:]).reshape(self.batch_size, -1, *trial.shape[2:])
         label = label.view(self.batch_size, self.n_seq, *label.shape[1:]).reshape(self.batch_size, -1, *label.shape[2:])
 
-        return trial.float(), label.float()
+        return trial.float().to(self.device), label.float().to(self.device)
 
     def reversed(self, decision, label):
         """

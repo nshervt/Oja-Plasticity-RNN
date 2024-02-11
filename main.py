@@ -71,11 +71,11 @@ class MyLoss(nn.Module):
 
     def forward(self, logits, label, W, periods):
 
-        # -- compute communicability matrix
-        W_abs = abs(W)
-        degree_matrix_ = torch.diag(W_abs.sum(dim=1) ** (-0.5))
-        W_norm = torch.matmul(torch.matmul(degree_matrix_, W_abs), degree_matrix_)
-        C = torch.matrix_exp(W_norm).fill_diagonal_(0.)
+        # # -- compute communicability matrix fixme: temp commented out to run the code with mps.
+        # W_abs = abs(W)
+        # degree_matrix_ = torch.diag(W_abs.sum(dim=1) ** (-0.5))
+        # W_norm = torch.matmul(torch.matmul(degree_matrix_, W_abs), degree_matrix_)
+        # C = torch.matrix_exp(W_norm).fill_diagonal_(0.)
 
         # -- compute prediction loss
         loss_weights = {'delay': 1., 'stimulus': 1., 'test': 3.}
@@ -99,6 +99,15 @@ def main():
     test_dir = 'vanilla'  # 'vanilla', 'se'
     res_dir = f'./results/{test_dir}/{datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")}_{str(randrange(40))}'
 
+    # -- processor params
+    gpu_mode = False  # todo: pass as arg
+    if gpu_mode and torch.backends.mps.is_available():
+        device = torch.device('mps')
+    elif gpu_mode and torch.cuda.is_available():
+        device = torch.device('cuda')
+    else:
+        device = torch.device('cpu')
+
     # -- create results directory  # todo: take to check_args function
     if not os.path.exists(res_dir):
         os.makedirs(res_dir)
@@ -106,8 +115,8 @@ def main():
     # -- data params
     n_seq = 10  # todo: pass as arg
     batch_size = 10  # todo: pass as arg
-    n_batch = 3  # todo: pass as arg
-    data_process = DataProcess(n_seq, batch_size)
+    n_batch = 100  # todo: pass as arg
+    data_process = DataProcess(n_seq, batch_size, device=device)
 
     # -- load data
     dataset = DMTSDataset()
@@ -116,9 +125,10 @@ def main():
     test_sampler = RandomSampler(dataset, replacement=True, num_samples=15)
     test_loader = DataLoader(dataset, sampler=test_sampler, batch_size=15)
     test_trial, test_label = next(iter(test_loader))
+    test_trial, test_label = test_trial.to(device), test_label.to(dtype=torch.float32, device=device)
 
     # -- model params
-    model = MyModel(input_size=19200, hidden_size=100)  # todo: pass data_process to model constructor
+    model = MyModel(input_size=19200, hidden_size=100).to(device)  # todo: pass data_process to model constructor
     test_duration = next((period['duration'] for period in dataset.periods if period['name'] == 'test'), None)
 
     # -- optimization params
@@ -132,7 +142,7 @@ def main():
     loss_func = MyLoss(hidden_grid_dim=(5, 5, 4), reg=reg)
 
     # -- store hidden weight connectivity
-    np.save(f'{res_dir}/hh_weights_0.npy', model.rnn1.weight_hh_l0.detach().numpy())
+    np.save(f'{res_dir}/hh_weights_0.npy', model.rnn1.weight_hh_l0.cpu().detach().numpy())
 
     # -- train
     model.train()
@@ -161,7 +171,7 @@ def main():
         # -- store stats
         log([loss_], f'{res_dir}/loss.txt')
         log([acc], f'{res_dir}/acc.txt')
-        np.save(f'{res_dir}/hh_weights_{epoch+1}.npy', model.rnn1.weight_hh_l0.detach().numpy())
+        np.save(f'{res_dir}/hh_weights_{epoch+1}.npy', model.rnn1.weight_hh_l0.cpu().detach().numpy())
 
 
 if __name__ == '__main__':
