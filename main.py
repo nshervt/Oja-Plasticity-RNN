@@ -15,17 +15,44 @@ class MyModel(nn.Module):
     def __init__(self, input_size, hidden_size):
         super(MyModel, self).__init__()
         # self.gaussian_noise = nn.GaussianNoise(0.05)  # find pytorch equivalent of this.
-        self.rnn1 = nn.RNN(input_size=input_size, hidden_size=hidden_size, nonlinearity='relu', batch_first=True,
-                                 bidirectional=False)
+        self.rnn1 = nn.RNN(input_size=25600, hidden_size=hidden_size, nonlinearity='relu', batch_first=True)
         # todo: try adding orth initializer to RNN layer later. Doesn't seem to have it natively in pytorch.
 
-        self.fc1 = nn.Linear(100, 4)
+        self.fc1 = nn.Linear(100, 2)
+
+        self.conv1 = nn.Conv2d(3, 8, kernel_size=3, stride=1, padding=1, bias=False)
+        self.bn1 = nn.BatchNorm2d(8)
+        self.relu = nn.ReLU()
+        self.mxpl = nn.MaxPool2d(kernel_size=2, stride=2)
+
+        self.conv2 = nn.Conv2d(8, 16, kernel_size=3, stride=1, padding=1, bias=False)
+        self.bn2 = nn.BatchNorm2d(16)
 
     def forward(self, x):
-        # x = self.gaussian_noise(x)  # todo: why noise is necessary?
+
+        # x = self.gaussian_noise(x)
+        # todo: why noise is necessary?
+        #  + torch.normal(mean=0, std=self.noise*torch.ones(self.hidden_size)
+
+        if True:
+            batch_size, seq_len, height, width, channels = x.size()
+            x = x.permute(0, 1, 4, 2, 3).view(-1, channels, height, width).float()
+
+            x = self.conv1(x)
+            x = self.bn1(x)
+            x = self.relu(x)
+            x = self.conv2(x)
+            x = self.bn2(x)
+            x = self.relu(x)
+            x = self.mxpl(x)
+
+            x = x.view(batch_size, seq_len, -1)
+        else:
+            x = x.view(x.size(0), x.size(1), -1).float()
+
         x, _ = self.rnn1(x)
 
-        return self.fc1(x[:, -1, :])
+        return self.fc1(x)  # fixme, only return test period outputs? (with one frame delay(?))
 
 
 class MyLoss(nn.Module):
@@ -64,10 +91,10 @@ class MyLoss(nn.Module):
 def main():
 
     # -- set seed
-    torch.manual_seed(0)
+    torch.manual_seed(0)  # todo: pass seed # as arg
 
     # -- log params
-    test_dir = 'se'  # 'vanilla', 'se', 'ws'
+    test_dir = 'vanilla'  # 'vanilla', 'se'
     res_dir = f'./results/{test_dir}/{datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")}_{str(randrange(40))}'
 
     # -- create results directory  # todo: take to check_args function
@@ -89,14 +116,17 @@ def main():
     test_trial, test_label = next(iter(test_loader))
 
     # -- model params
-    model = MyModel(input_size=8, hidden_size=100)
-    # todo: weight init: orth
+    model = MyModel(input_size=19200, hidden_size=100)  # todo: pass data_process to model constructor
+    test_duration = next((period['duration'] for period in dataset.periods if period['name'] == 'test'), None)
 
     # -- optimization params
-    reg = 0.1
-    lr = 0.001
-    n_epochs = 20  # todo: epoch as arg
+    reg = 0.1  # todo: pass as arg
+    lr = 0.001  # todo: pass as arg
+    n_epochs = 20  # todo: pass as arg
     optim = torch.optim.Adam(model.parameters(), lr=lr)
+
+    # todo: pass data_process to loss_func constructor
+    # todo: pass periods to loss_func constructor
     loss_func = MyLoss(hidden_grid_dim=(5, 5, 4), reg=reg)
 
     # -- store hidden weight connectivity
@@ -106,9 +136,12 @@ def main():
     model.train()
     for epoch in range(n_epochs):
         for i, (trial, label) in enumerate(train_loader):
+
             # -- decision
             trial, label = data_process(trial, label)  # todo: take to model.forward
             decision = model(trial)
+
+            # -- loss
             decision, label = data_process.reversed(decision, label)  # todo: take to loss_func.forward
             loss = loss_func(decision, label, model.rnn1.weight_hh_l0, dataset.periods)
 
@@ -116,6 +149,8 @@ def main():
             optim.zero_grad()
             loss.backward()
             optim.step()
+
+            print(f'Epoch: {epoch}, Batch: {i + 1}, Loss: {loss.item():.6f}')
 
         # -- log
         loss_, acc = stats(model, loss_func, test_trial, test_label, dataset.periods)
