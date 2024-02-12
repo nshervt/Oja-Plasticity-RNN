@@ -60,6 +60,9 @@ def accuracy(pred, target, res_dir, epoch):  # todo: make this function more eff
     plt.savefig(f'{res_dir}/pred_{epoch}', bbox_inches='tight')
     plt.close()
 
+    for x, y in pred:
+        log([x.cpu(), y.cpu()], f'{res_dir}/pred_{epoch}.txt')
+
     return correct_quarters / total_samples
 
 
