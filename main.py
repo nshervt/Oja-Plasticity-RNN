@@ -134,6 +134,11 @@ def parse_args():
     else:
         args.device = torch.device('cpu')
 
+    # -- store settings
+    with open(args.res_dir + '/args.txt', 'w') as fp:
+        for item in vars(args).items():
+            fp.write("{} : {}\n".format(item[0], item[1]))
+
     return args
 
 
