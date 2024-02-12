@@ -42,8 +42,8 @@ def accuracy(pred, target, res_dir, epoch):  # todo: make this function more eff
             # -- plot the prediction with a red x
             plt.plot(pred_coord[0].cpu(), pred_coord[1].cpu(), 'rx')
 
-    plt.xlim([-5, 5])
-    plt.ylim([-5, 5])
+    plt.xlim([-1, 1])
+    plt.ylim([-1, 1])
 
     plt.axhline(y=0, color='lightgray', linestyle='--')
     plt.axvline(x=0, color='lightgray', linestyle='--')
