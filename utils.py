@@ -1,6 +1,7 @@
 import torch
 import numpy as np
 
+import matplotlib.pyplot as plt
 from torch.nn import functional as F
 
 
@@ -12,17 +13,20 @@ def log(data, filename):
 
 def get_quarter(coord):
     x, y = coord
-    if x >= 0 and y >= 0:
-        return 1
-    elif x < 0 and y >= 0:
-        return 2
-    elif x < 0 and y < 0:
-        return 3
+    if abs(x) > 1 or abs(y) > 1:
+        return 5
     else:
-        return 4
+        if x >= 0 and y >= 0:
+            return 1
+        elif x < 0 and y >= 0:
+            return 2
+        elif x < 0 and y < 0:
+            return 3
+        else:
+            return 4
 
 
-def accuracy(pred, target):  # todo: make this function more efficient eg torch.eq(pred, label).sum().item()/len(label)
+def accuracy(pred, target, res_dir, epoch):  # todo: make this function more efficient eg torch.eq(pred, label).sum().item()/len(label)
 
     total_samples = pred.shape[0]
     correct_quarters = 0
@@ -32,16 +36,40 @@ def accuracy(pred, target):  # todo: make this function more efficient eg torch.
         if pred_quarter == target_quarter:
             correct_quarters += 1
 
+            # -- plot the prediction with a green circle
+            plt.plot(pred_coord[0].cpu(), pred_coord[1].cpu(), 'go')
+        else:
+            # -- plot the prediction with a red x
+            plt.plot(pred_coord[0].cpu(), pred_coord[1].cpu(), 'rx')
+
+    plt.xlim([-5, 5])
+    plt.ylim([-5, 5])
+
+    plt.axhline(y=0, color='lightgray', linestyle='--')
+    plt.axvline(x=0, color='lightgray', linestyle='--')
+
+    plt.plot([-1, 1], [1, 1], 'lightgray', linestyle='--')
+    plt.plot([-1, 1], [-1, -1], 'lightgray', linestyle='--')
+    plt.plot([1, 1], [-1, 1], 'lightgray', linestyle='--')
+    plt.plot([-1, -1], [-1, 1], 'lightgray', linestyle='--')
+
+    plt.title(f'Accuracy: {correct_quarters / total_samples:.2f}')
+
+    plt.gca().set_aspect('equal')
+
+    plt.savefig(f'{res_dir}/pred_{epoch}', bbox_inches='tight')
+    plt.close()
+
     return correct_quarters / total_samples
 
 
-def stats(model, loss_func, test_trial, test_label, periods):
+def stats(model, loss_func, test_trial, test_label, periods, res_dir, epoch=0):
     with torch.no_grad():
         # -- predict
         decision = model(test_trial)
 
         # -- compute stats
         loss = loss_func(decision, test_label, model.rnn1.weight_hh_l0, periods)
-        acc = accuracy(decision[:, -1, :], test_label[:, -1, :])  # todo: currently looking at the last frame only
+        acc = accuracy(decision[:, -1, :], test_label[:, -1, :], res_dir, epoch)  # todo: currently looking at the last frame only
 
     return loss.item(), acc
