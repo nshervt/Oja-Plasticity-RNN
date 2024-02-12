@@ -100,7 +100,7 @@ def main():
     res_dir = f'./results/{test_dir}/{datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")}_{str(randrange(40))}'
 
     # -- processor params
-    gpu_mode = False  # todo: pass as arg
+    gpu_mode = True  # todo: pass as arg
     if gpu_mode and torch.backends.mps.is_available():
         device = torch.device('mps')
     elif gpu_mode and torch.cuda.is_available():
