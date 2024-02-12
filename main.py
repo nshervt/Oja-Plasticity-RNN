@@ -1,6 +1,7 @@
 import os
 import torch
 import datetime
+import argparse
 import numpy as np
 
 from torch import nn
@@ -90,64 +91,89 @@ class MyLoss(nn.Module):
         return loss #+ self.reg * (W_abs * self.dist_mat * C).norm(p=1)
 
 
-def main():
-
-    # -- set seed
-    torch.manual_seed(0)  # todo: pass seed # as arg
-
-    # -- log params
-    test_dir = 'vanilla'  # 'vanilla', 'se'
-    res_dir = f'./results/{test_dir}/{datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")}_{str(randrange(40))}'
-
-    # -- processor params
-    gpu_mode = True  # todo: pass as arg
-    if gpu_mode and torch.backends.mps.is_available():
-        device = torch.device('mps')
-    elif gpu_mode and torch.cuda.is_available():
-        device = torch.device('cuda')
-    else:
-        device = torch.device('cpu')
-
-    # -- create results directory  # todo: take to check_args function
-    if not os.path.exists(res_dir):
-        os.makedirs(res_dir)
+def parse_args():
+    """
+        Parse input arguments
+    """
+    desc = "Pytorch implementation."
+    parser = argparse.ArgumentParser(description=desc)
 
     # -- data params
-    n_seq = 10  # todo: pass as arg
-    batch_size = 10  # todo: pass as arg
-    n_batch = 100  # todo: pass as arg
-    n_test = 100  # todo: pass as arg
-    data_process = DataProcess(n_seq, batch_size, device=device)
+    parser.add_argument('--n_seq', type=int, default=3, help='.')
+
+    # -- training params
+    parser.add_argument('--batch_size', type=int, default=20, help='.')
+    parser.add_argument('--n_batch', type=int, default=20, help='.')
+    parser.add_argument('--n_epochs', type=int, default=40, help='.')
+    parser.add_argument('--n_test', type=int, default=100, help='.')
+
+    # -- processor params
+    parser.add_argument('--gpu_mode', type=int, default=1, help='.')
+    parser.add_argument('--seed', type=int, default=0, help='.')
+
+    # -- optimizer params
+    parser.add_argument('--reg', type=float, default=0.1, help='.')
+    parser.add_argument('--lr', type=float, default=0.005, help='.')
+
+    # -- log params
+    parser.add_argument('--test_name', type=str, default='vanilla', help='.')
+
+    args = parser.parse_args()
+
+    # -- create results directory  # todo: take to check_args function
+    args.res_dir = f'./results/{args.test_name}/' \
+                   f'{datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")}_{str(randrange(40))}'
+    if not os.path.exists(args.res_dir):
+        os.makedirs(args.res_dir)
+
+    # -- processor settings
+    if bool(args.gpu_mode) and torch.backends.mps.is_available():
+        args.device = torch.device('mps')
+    elif bool(args.gpu_mode) and torch.cuda.is_available():
+        args.device = torch.device('cuda')
+    else:
+        args.device = torch.device('cpu')
+
+    return args
+
+
+def main():
+
+    # -- parse input arguments
+    args = parse_args()
+
+    # -- set seed
+    torch.manual_seed(args.seed)
+
+    # -- data params
+    data_process = DataProcess(args.n_seq, args.batch_size, device=args.device)
 
     # -- load data
     dataset = DMTSDataset()
-    train_sampler = RandomSampler(dataset, replacement=True, num_samples=n_seq*batch_size*n_batch)
-    train_loader = DataLoader(dataset, sampler=train_sampler, batch_size=n_seq*batch_size)
-    test_sampler = RandomSampler(dataset, replacement=True, num_samples=n_test)
-    test_loader = DataLoader(dataset, sampler=test_sampler, batch_size=n_test)
+    train_sampler = RandomSampler(dataset, replacement=True, num_samples=args.n_seq*args.batch_size*args.n_batch)
+    train_loader = DataLoader(dataset, sampler=train_sampler, batch_size=args.n_seq*args.batch_size)
+    test_sampler = RandomSampler(dataset, replacement=True, num_samples=args.n_test)
+    test_loader = DataLoader(dataset, sampler=test_sampler, batch_size=args.n_test)
     test_trial, test_label = next(iter(test_loader))
-    test_trial, test_label = test_trial.to(device), test_label.to(dtype=torch.float32, device=device)
+    test_trial, test_label = test_trial.to(args.device), test_label.to(dtype=torch.float32, device=args.device)
 
     # -- model params
-    model = MyModel(input_size=19200, hidden_size=100).to(device)  # todo: pass data_process to model constructor
+    model = MyModel(input_size=19200, hidden_size=100).to(args.device)  # todo: pass data_process to model constructor
     test_duration = next((period['duration'] for period in dataset.periods if period['name'] == 'test'), None)
 
     # -- optimization params
-    reg = 0.1  # todo: pass as arg
-    lr = 0.001  # todo: pass as arg
-    n_epochs = 20  # todo: pass as arg
-    optim = torch.optim.Adam(model.parameters(), lr=lr)
+    optim = torch.optim.Adam(model.parameters(), lr=args.lr)
 
     # todo: pass data_process to loss_func constructor
     # todo: pass periods to loss_func constructor
-    loss_func = MyLoss(hidden_grid_dim=(5, 5, 4), reg=reg)
+    loss_func = MyLoss(hidden_grid_dim=(5, 5, 4), reg=args.reg)
 
     # -- store hidden weight connectivity
-    np.save(f'{res_dir}/hh_weights_0.npy', model.rnn1.weight_hh_l0.cpu().detach().numpy())
+    np.save(f'{args.res_dir}/hh_weights_0.npy', model.rnn1.weight_hh_l0.cpu().detach().numpy())
 
     # -- train
     model.train()
-    for epoch in range(n_epochs):
+    for epoch in range(args.n_epochs):
         for i, (trial, label) in enumerate(train_loader):
 
             # -- decision
@@ -166,13 +192,13 @@ def main():
             print(f'Epoch: {epoch}, Batch: {i + 1}, Loss: {loss.item():.6f}')
 
         # -- log
-        loss_, acc = stats(model, loss_func, test_trial, test_label, dataset.periods, res_dir, epoch)
+        loss_, acc = stats(model, loss_func, test_trial, test_label, dataset.periods, args.res_dir, epoch)
         print(f'Epoch: {epoch}, Loss: {loss_:.6f}, accuracy: {acc:.6f}')
 
         # -- store stats
-        log([loss_], f'{res_dir}/loss.txt')
-        log([acc], f'{res_dir}/acc.txt')
-        np.save(f'{res_dir}/hh_weights_{epoch+1}.npy', model.rnn1.weight_hh_l0.cpu().detach().numpy())
+        log([loss_], f'{args.res_dir}/loss.txt')
+        log([acc], f'{args.res_dir}/acc.txt')
+        np.save(f'{args.res_dir}/hh_weights_{epoch+1}.npy', model.rnn1.weight_hh_l0.cpu().detach().numpy())
 
 
 if __name__ == '__main__':
