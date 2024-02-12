@@ -116,14 +116,15 @@ def main():
     n_seq = 10  # todo: pass as arg
     batch_size = 10  # todo: pass as arg
     n_batch = 100  # todo: pass as arg
+    n_test = 100  # todo: pass as arg
     data_process = DataProcess(n_seq, batch_size, device=device)
 
     # -- load data
     dataset = DMTSDataset()
     train_sampler = RandomSampler(dataset, replacement=True, num_samples=n_seq*batch_size*n_batch)
     train_loader = DataLoader(dataset, sampler=train_sampler, batch_size=n_seq*batch_size)
-    test_sampler = RandomSampler(dataset, replacement=True, num_samples=15)
-    test_loader = DataLoader(dataset, sampler=test_sampler, batch_size=15)
+    test_sampler = RandomSampler(dataset, replacement=True, num_samples=n_test)
+    test_loader = DataLoader(dataset, sampler=test_sampler, batch_size=n_test)
     test_trial, test_label = next(iter(test_loader))
     test_trial, test_label = test_trial.to(device), test_label.to(dtype=torch.float32, device=device)
 
