@@ -70,7 +70,7 @@ class MyLoss(nn.Module):
         grid = torch.cartesian_prod(*[torch.arange(hidden_grid_dim[i]).float() for i in range(3)])
         self.dist_mat = torch.cdist(grid, grid, p=2)
 
-    def forward(self, logits, label, W, periods):
+    def forward(self, decision, target, W, periods):
 
         # # -- compute communicability matrix fixme: temp commented out to run the code with mps.
         # W_abs = abs(W)
@@ -83,8 +83,8 @@ class MyLoss(nn.Module):
         loss = 0.
         idx = 0
         for period in periods:
-            loss += loss_weights[period['name']] * self.loss_task(logits[:, idx:idx+period['duration'], :],
-                                                                  label[:, idx:idx+period['duration'], :])
+            loss += loss_weights[period['name']] * self.loss_task(decision[:, idx:idx+period['duration'], :],
+                                                                  target[:, idx:idx+period['duration'], :])
             idx += period['duration']
 
         # -- compute spatially regularized loss
@@ -159,8 +159,8 @@ def main():
     train_loader = DataLoader(dataset, sampler=train_sampler, batch_size=args.n_seq*args.batch_size)
     test_sampler = RandomSampler(dataset, replacement=True, num_samples=args.n_test)
     test_loader = DataLoader(dataset, sampler=test_sampler, batch_size=args.n_test)
-    test_trial, test_label = next(iter(test_loader))
-    test_trial, test_label = test_trial.to(args.device), test_label.to(dtype=torch.float32, device=args.device)
+    test_trial, test_target = next(iter(test_loader))
+    test_trial, test_target = test_trial.to(args.device), test_target.to(dtype=torch.float32, device=args.device)
 
     # -- model params
     model = MyModel(input_size=19200, hidden_size=100).to(args.device)  # todo: pass data_process to model constructor
@@ -179,15 +179,15 @@ def main():
     # -- train
     model.train()
     for epoch in range(args.n_epochs):
-        for i, (trial, label) in enumerate(train_loader):
+        for i, (trial, target) in enumerate(train_loader):
 
             # -- decision
-            trial, label = data_process(trial, label)  # todo: take to model.forward
+            trial, target = data_process(trial, target)  # todo: take to model.forward
             decision = model(trial)
 
             # -- loss
-            decision, label = data_process.reversed(decision, label)  # todo: take to loss_func.forward
-            loss = loss_func(decision, label, model.rnn1.weight_hh_l0, dataset.periods)
+            decision, target = data_process.reversed(decision, target)  # todo: take to loss_func.forward
+            loss = loss_func(decision, target, model.rnn1.weight_hh_l0, dataset.periods)
 
             # -- update weights
             optim.zero_grad()
@@ -197,7 +197,7 @@ def main():
             print(f'Epoch: {epoch}, Batch: {i + 1}, Loss: {loss.item():.6f}')
 
         # -- log
-        loss_, acc = stats(model, loss_func, test_trial, test_label, dataset.periods, args.res_dir, epoch)
+        loss_, acc = stats(model, loss_func, test_trial, test_target, dataset.periods, args.res_dir, epoch)
         print(f'Epoch: {epoch}, Loss: {loss_:.6f}, accuracy: {acc:.6f}')
 
         # -- store stats
