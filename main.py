@@ -16,18 +16,19 @@ class MyModel(nn.Module):
     def __init__(self, input_size, hidden_size):
         super(MyModel, self).__init__()
         # self.gaussian_noise = nn.GaussianNoise(0.05)  # find pytorch equivalent of this.
-        self.rnn1 = nn.RNN(input_size=25600, hidden_size=hidden_size, nonlinearity='relu', batch_first=True)
-        # todo: try adding orth initializer to RNN layer later. Doesn't seem to have it natively in pytorch.
 
-        self.fc1 = nn.Linear(100, 2)
-
-        self.conv1 = nn.Conv2d(3, 8, kernel_size=3, stride=1, padding=1, bias=False)
-        self.bn1 = nn.BatchNorm2d(8)
+        self.conv1 = nn.Conv2d(3, 6, kernel_size=5, stride=2, padding=1, bias=False)
+        self.bn1 = nn.BatchNorm2d(6)
         self.relu = nn.ReLU()
         self.mxpl = nn.MaxPool2d(kernel_size=2, stride=2)
 
-        self.conv2 = nn.Conv2d(8, 16, kernel_size=3, stride=1, padding=1, bias=False)
-        self.bn2 = nn.BatchNorm2d(16)
+        self.conv2 = nn.Conv2d(6, 12, kernel_size=3, stride=2, padding=1, bias=False)
+        self.bn2 = nn.BatchNorm2d(12)
+
+        self.rnn1 = nn.RNN(input_size=1200, hidden_size=hidden_size, nonlinearity='relu', batch_first=True, num_layers=1)
+        # todo: try adding orth initializer to RNN layer later. Doesn't seem to have it natively in pytorch.
+
+        self.fc1 = nn.Linear(hidden_size, 2)
 
     def forward(self, x):
 
