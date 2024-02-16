@@ -50,7 +50,7 @@ def main():
 
     # -- plot
     ylabel = {'acc': 'Accuracy', 'loss': 'Loss', 'mod': 'Modularity', 'smw': 'Small-worldness'}
-    ylim = {'acc': [0, 1], 'loss': [0, 2.5] ,'mod': None, 'smw': None}
+    ylim = {'acc': [0, 1], 'loss': [0, 2.5], 'mod': None, 'smw': None}
     for path in paths:
         for key in ['acc', 'loss']:
             plt.subplots(figsize=(16.7, 4.37))
