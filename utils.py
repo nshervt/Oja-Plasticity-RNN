@@ -57,7 +57,7 @@ def accuracy(pred, target, res_dir, epoch):  # todo: make this function more eff
 
     plt.gca().set_aspect('equal')
 
-    plt.savefig(f'{res_dir}/pred_{epoch}', bbox_inches='tight')
+    plt.savefig(f'{res_dir}/pred_{epoch:04}', bbox_inches='tight')
     plt.close()
 
     for x, y in pred:
