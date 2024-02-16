@@ -8,10 +8,11 @@ from torch.utils.data import Dataset
 
 
 class DMTSDataset_Simple(Dataset):
-    def __init__(self):
+    def __init__(self, n_samples=8):
 
         # -- define trial periods
         frame_coef = 3
+        self.n_samples = n_samples
         self.periods = [{'name': 'delay', 'duration': 3*frame_coef},  # todo: optionally pass through input argument.
                         {'name': 'stimulus', 'duration': 3*frame_coef},
                         {'name': 'delay', 'duration': 12*frame_coef},
@@ -21,7 +22,7 @@ class DMTSDataset_Simple(Dataset):
         # -- construct trial
         observation = [stimulus if period['name'] == 'stimulus' else
                        test if period['name'] == 'test' else
-                       torch.zeros(24) for period in self.periods for _ in range(period['duration'])]
+                       torch.zeros(len(stimulus)) for period in self.periods for _ in range(period['duration'])]
 
         decision = [label if period['name'] == 'test' else [0., 0.] for period in self.periods for _ in
                     range(period['duration'])]
@@ -32,13 +33,16 @@ class DMTSDataset_Simple(Dataset):
         return 112
 
     def __getitem__(self, idx):
+
         # -- generate stimulus and test
-        test = [F.one_hot(torch.tensor(sample), num_classes=8) for sample in
-                list(np.random.choice(8, 2, replace=False))]
+        test = [F.one_hot(torch.tensor(sample), num_classes=self.n_samples) for sample in
+                list(np.random.choice(self.n_samples, 2, replace=False))]
 
         i = np.random.randint(0, 2)
-        stimulus = torch.cat((test[i], torch.zeros(16)))
-        test = torch.cat((torch.zeros(8), *test))
+        stimulus = torch.cat((torch.tensor([0., 0.]), test[i], torch.zeros(2 * self.n_samples + 4)))
+        test = torch.cat((torch.tensor([0., 0.]), torch.zeros(self.n_samples),
+                          torch.tensor([-0.5, 0.5]), test[0],
+                          torch.tensor([0.5, -0.5]), test[1]))
         label = [[-0.5, 0.5], [0.5, -0.5]][i]
 
         # -- generate trial
