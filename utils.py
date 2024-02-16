@@ -42,6 +42,9 @@ def accuracy(pred, target, res_dir, epoch):  # todo: make this function more eff
             # -- plot the prediction with a red x
             plt.plot(pred_coord[0].cpu(), pred_coord[1].cpu(), 'rx')
 
+        # -- plot the target with a black triangle
+        plt.plot(target_coord[0].cpu(), target_coord[1].cpu(), 'k^')
+
     plt.xlim([-1, 1])
     plt.ylim([-1, 1])
 
