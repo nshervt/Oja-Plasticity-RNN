@@ -13,29 +13,31 @@ from Dataset import DMTSDataset, DataProcess
 
 
 class MyModel(nn.Module):
-    def __init__(self, input_size, hidden_size):
+    def __init__(self, input_size, hidden_size, hh_init='orth'):
         super(MyModel, self).__init__()
-        # self.gaussian_noise = nn.GaussianNoise(0.05)  # find pytorch equivalent of this.
 
+        # -- input layers
         self.conv1 = nn.Conv2d(3, 6, kernel_size=5, stride=2, padding=1, bias=False)
-        self.bn1 = nn.BatchNorm2d(6)
-        self.relu = nn.ReLU()
-        self.mxpl = nn.MaxPool2d(kernel_size=2, stride=2)
-
         self.conv2 = nn.Conv2d(6, 12, kernel_size=3, stride=2, padding=1, bias=False)
+
+        self.bn1 = nn.BatchNorm2d(6)
         self.bn2 = nn.BatchNorm2d(12)
+        self.mxpl = nn.MaxPool2d(kernel_size=2, stride=2)
+        self.relu = nn.ReLU()
 
-        self.rnn1 = nn.RNN(input_size=1200, hidden_size=hidden_size, nonlinearity='relu', batch_first=True, num_layers=1)
-        # todo: try adding orth initializer to RNN layer later. Doesn't seem to have it natively in pytorch.
+        # -- recurrent layer
+        self.rnn1 = nn.RNN(input_size=input_size, hidden_size=hidden_size, nonlinearity='tanh', batch_first=True,
+                           num_layers=1, bias=False)
+        if hh_init == 'orth':
+            nn.init.orthogonal_(self.rnn1.weight_hh_l0.data)
 
-        self.fc1 = nn.Linear(hidden_size, 2)
+        # -- output layer
+        self.fc1 = nn.Linear(hidden_size, 2, bias=False)
+        self.relu = nn.ReLU()
 
     def forward(self, x):
 
-        # x = self.gaussian_noise(x)
-        # todo: why noise is necessary?
-        #  + torch.normal(mean=0, std=self.noise*torch.ones(self.hidden_size)
-
+        # -- input layers
         if True:
             batch_size, seq_len, height, width, channels = x.size()
             x = x.permute(0, 1, 4, 2, 3).view(-1, channels, height, width).float()
@@ -54,8 +56,11 @@ class MyModel(nn.Module):
         else:
             x = x.view(x.size(0), x.size(1), -1).float()
 
+        # -- reccurent layer
+        # x = x + torch.normal(mean=0, std=0.01, size=x.size(), device=x.device)
         x, _ = self.rnn1(x)
 
+        # -- output layer
         return self.fc1(x)  # fixme, only return test period outputs? (with one frame delay(?))
 
 
