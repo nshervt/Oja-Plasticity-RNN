@@ -169,7 +169,7 @@ def main():
     test_trial, test_target = test_trial.to(args.device), test_target.to(dtype=torch.float32, device=args.device)
 
     # -- model params
-    model = MyModel(input_size=19200, hidden_size=100).to(args.device)  # todo: pass data_process to model constructor
+    model = MyModel(input_size=1200, hidden_size=64).to(args.device)  # todo: pass data_process to model constructor
     test_duration = next((period['duration'] for period in dataset.periods if period['name'] == 'test'), None)
 
     # -- optimization params
