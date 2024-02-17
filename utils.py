@@ -63,8 +63,8 @@ def accuracy(pred, target, res_dir, epoch):  # todo: make this function more eff
     plt.savefig(f'{res_dir}/pred_{epoch:04}', bbox_inches='tight')
     plt.close()
 
-    for x, y in pred:
-        log([x.cpu(), y.cpu()], f'{res_dir}/pred_{epoch}.txt')
+    # for x, y in pred:
+    #     log([x.cpu(), y.cpu()], f'{res_dir}/pred_{epoch}.txt')
 
     return correct_quarters / total_samples
 
@@ -75,7 +75,8 @@ def stats(model, loss_func, test_trial, test_label, periods, res_dir, epoch=0):
         decision = model(test_trial)
 
         # -- compute stats
-        loss = loss_func(decision, test_label, model.rnn1.weight_hh_l0, periods)
+        # loss = loss_func(decision, test_label, model.rnn1.weight_hh_l0, periods)
+        loss = loss_func(decision, test_label, model.W.weight, periods)
         acc = accuracy(decision[:, -1, :], test_label[:, -1, :], res_dir, epoch)  # todo: currently looking at the last frame only
 
     return loss.item(), acc

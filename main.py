@@ -12,6 +12,75 @@ from utils import stats, log
 from Dataset import DMTSDataset, DataProcess
 
 
+class CTRNN(nn.Module):
+    def __init__(self, input_size, hidden_size, alpha=1., hh_init=None):
+        super(CTRNN, self).__init__()
+
+        # -- input layers
+        self.conv1 = nn.Conv2d(3, 6, kernel_size=5, stride=2, padding=1, bias=False)
+        self.conv2 = nn.Conv2d(6, 12, kernel_size=3, stride=2, padding=1, bias=False)
+
+        self.bn1 = nn.BatchNorm2d(6)
+        self.bn2 = nn.BatchNorm2d(12)
+        self.mxpl = nn.MaxPool2d(kernel_size=2, stride=2)
+        self.relu = nn.ReLU()
+
+        # -- recurrent layer
+        self.alpha = alpha
+        self.hidden_size = hidden_size
+        self.U = nn.Linear(input_size, hidden_size, bias=False)
+        self.W = nn.Linear(hidden_size, hidden_size, bias=False)
+        self.g = nn.Tanh()  # todo: change to nn.Tanh()
+        if hh_init == 'orth':
+            nn.init.orthogonal_(self.W.weight.data)
+
+        # -- output layer params
+        self.fc1 = nn.Linear(hidden_size, 2, bias=False)
+
+    def recurrence(self, input, hidden):
+        """
+            Recurrence function
+        """
+        # -- pre-activations
+        pre_activation = self.U(input) + self.W(hidden)
+
+        # -- eligibility trace
+        # fixme: this may not be correct. Should :var: hidden be from
+        #  previous sequence or previous iteration at the same sequence?
+        return (1 - self.alpha) * hidden + self.g(self.alpha * pre_activation)
+
+    def forward(self, x, hidden=None):
+
+        # -- conv2d layers
+        batch_size, seq_len, height, width, channels = x.size()
+        x = x.permute(0, 1, 4, 2, 3).view(-1, channels, height, width).float()
+
+        x = self.conv1(x)
+        x = self.bn1(x)
+        x = self.relu(x)
+        x = self.conv2(x)
+        x = self.bn2(x)
+        x = self.relu(x)
+        x = self.mxpl(x)
+
+        x = x.reshape(x.size(0), -1)
+        x = x.view(batch_size, seq_len, x.size(1))
+
+        # -- recurrent layer
+        if hidden is None:
+            # -- set h_0
+            hidden = torch.zeros(x.size(0), self.hidden_size).to(x.device)
+
+        output = []
+        for i in range(x.size(1)):
+            hidden = self.recurrence(x[:, i, :], hidden)
+            output.append(hidden)
+        x = torch.stack(output, 1)
+
+        # -- output layer
+        return self.fc1(x)  # fixme, only return test period outputs? (with one frame delay(?))
+
+
 class MyModel(nn.Module):
     def __init__(self, input_size, hidden_size, hh_init='orth'):
         super(MyModel, self).__init__()
@@ -51,7 +120,7 @@ class MyModel(nn.Module):
             x = self.mxpl(x)
 
             x = x.reshape(x.size(0), -1)
-            x = x.view(batch_size, seq_len, x.size(1))  # todo: check if this is correct
+            x = x.view(batch_size, seq_len, x.size(1))
 
         else:
             x = x.view(x.size(0), x.size(1), -1).float()
@@ -169,7 +238,7 @@ def main():
     test_trial, test_target = test_trial.to(args.device), test_target.to(dtype=torch.float32, device=args.device)
 
     # -- model params
-    model = MyModel(input_size=1200, hidden_size=64).to(args.device)  # todo: pass data_process to model constructor
+    model = CTRNN(input_size=1200, hidden_size=64).to(args.device)  # todo: pass data_process to model constructor
     test_duration = next((period['duration'] for period in dataset.periods if period['name'] == 'test'), None)
 
     # -- optimization params
@@ -180,7 +249,6 @@ def main():
     loss_func = MyLoss(hidden_grid_dim=(5, 5, 4), reg=args.reg)
 
     # -- store hidden weight connectivity
-    np.save(f'{args.res_dir}/hh_weights_0.npy', model.rnn1.weight_hh_l0.cpu().detach().numpy())
 
     # -- train
     model.train()
@@ -193,7 +261,7 @@ def main():
 
             # -- loss
             decision, target = data_process.reversed(decision, target)  # todo: take to loss_func.forward
-            loss = loss_func(decision, target, model.rnn1.weight_hh_l0, dataset.periods)
+            loss = loss_func(decision, target, model.W.weight, dataset.periods)
 
             # -- update weights
             optim.zero_grad()
@@ -209,7 +277,6 @@ def main():
         # -- store stats
         log([loss_], f'{args.res_dir}/loss.txt')
         log([acc], f'{args.res_dir}/acc.txt')
-        np.save(f'{args.res_dir}/hh_weights_{epoch+1}.npy', model.rnn1.weight_hh_l0.cpu().detach().numpy())
 
 
 if __name__ == '__main__':
