@@ -47,7 +47,7 @@ class CTRNN(nn.Module):
         # -- eligibility trace
         # fixme: this may not be correct. Should :var: hidden be from
         #  previous sequence or previous iteration at the same sequence?
-        return (1 - self.alpha) * hidden + self.g(self.alph * pre_activation)
+        return (1 - self.alph) * hidden + self.g(self.alph * pre_activation)
 
     def forward(self, x, hidden=None):
 
