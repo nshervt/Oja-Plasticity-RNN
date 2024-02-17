@@ -13,7 +13,7 @@ from Dataset import DMTSDataset, DataProcess
 
 
 class CTRNN(nn.Module):
-    def __init__(self, input_size, hidden_size, alpha=1., hh_init=None):
+    def __init__(self, input_size, hidden_size, alph=1., hh_init=None):
         super(CTRNN, self).__init__()
 
         # -- input layers
@@ -26,7 +26,7 @@ class CTRNN(nn.Module):
         self.relu = nn.ReLU()
 
         # -- recurrent layer
-        self.alpha = alpha
+        self.alph = alph
         self.hidden_size = hidden_size
         self.U = nn.Linear(input_size, hidden_size, bias=False)
         self.W = nn.Linear(hidden_size, hidden_size, bias=False)
@@ -47,7 +47,7 @@ class CTRNN(nn.Module):
         # -- eligibility trace
         # fixme: this may not be correct. Should :var: hidden be from
         #  previous sequence or previous iteration at the same sequence?
-        return (1 - self.alpha) * hidden + self.g(self.alpha * pre_activation)
+        return (1 - self.alpha) * hidden + self.g(self.alph * pre_activation)
 
     def forward(self, x, hidden=None):
 
@@ -173,6 +173,9 @@ def parse_args():
     desc = "Pytorch implementation."
     parser = argparse.ArgumentParser(description=desc)
 
+    # -- model params
+    parser.add_argument('--alph', type=float, default=1.0, help='.')
+
     # -- data params
     parser.add_argument('--n_seq', type=int, default=3, help='.')
 
@@ -238,7 +241,7 @@ def main():
     test_trial, test_target = test_trial.to(args.device), test_target.to(dtype=torch.float32, device=args.device)
 
     # -- model params
-    model = CTRNN(input_size=1200, hidden_size=64).to(args.device)  # todo: pass data_process to model constructor
+    model = CTRNN(input_size=1200, hidden_size=64, alph=args.alph).to(args.device)  # todo: pass data_process to model constructor
     test_duration = next((period['duration'] for period in dataset.periods if period['name'] == 'test'), None)
 
     # -- optimization params
