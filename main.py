@@ -37,7 +37,7 @@ class CTRNN(nn.Module):
         # -- output layer params
         self.fc1 = nn.Linear(hidden_size, 2, bias=False)
 
-    def recurrence(self, input, hidden):
+    def recurrence_(self, input, hidden):
         """
             Recurrence function
         """
@@ -48,6 +48,18 @@ class CTRNN(nn.Module):
         # fixme: this may not be correct. Should :var: hidden be from
         #  previous sequence or previous iteration at the same sequence?
         return (1 - self.alph) * hidden + self.g(self.alph * pre_activation)
+
+    def recurrence(self, input, hidden):
+        """
+            Recurrence function
+        """
+        # -- pre-activations
+        pre_activation = self.W(self.g(hidden)) + self.U(input)
+
+        # -- eligibility trace
+        # fixme: this may not be correct. Should :var: hidden be from
+        #  previous sequence or previous iteration at the same sequence?
+        return (1 - self.alph) * hidden + self.alph * pre_activation
 
     def forward(self, x, hidden=None):
 
@@ -78,7 +90,7 @@ class CTRNN(nn.Module):
         x = torch.stack(output, 1)
 
         # -- output layer
-        return self.fc1(x)  # fixme, only return test period outputs? (with one frame delay(?))
+        return self.fc1(self.g(x))  # fixme, only return test period outputs? (with one frame delay(?))
 
 
 class MyModel(nn.Module):
