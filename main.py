@@ -186,15 +186,15 @@ def parse_args():
     parser = argparse.ArgumentParser(description=desc)
 
     # -- model params
-    parser.add_argument('--alph', type=float, default=1.0, help='.')
+    parser.add_argument('--alph', type=float, default=0.2, help='.')
 
     # -- data params
-    parser.add_argument('--n_seq', type=int, default=3, help='.')
+    parser.add_argument('--n_seq', type=int, default=1, help='.')
 
     # -- training params
-    parser.add_argument('--batch_size', type=int, default=20, help='.')
-    parser.add_argument('--n_batch', type=int, default=20, help='.')
-    parser.add_argument('--n_epochs', type=int, default=40, help='.')
+    parser.add_argument('--batch_size', type=int, default=7, help='.')
+    parser.add_argument('--n_batch', type=int, default=7, help='.')
+    parser.add_argument('--n_epochs', type=int, default=10000, help='.')
     parser.add_argument('--n_test', type=int, default=100, help='.')
 
     # -- processor params
@@ -203,10 +203,10 @@ def parse_args():
 
     # -- optimizer params
     parser.add_argument('--reg', type=float, default=0.1, help='.')
-    parser.add_argument('--lr', type=float, default=0.005, help='.')
+    parser.add_argument('--lr', type=float, default=0.00001, help='.')
 
     # -- log params
-    parser.add_argument('--test_name', type=str, default='vanilla', help='.')
+    parser.add_argument('--test_name', type=str, default='', help='.')
 
     args = parser.parse_args()
 
