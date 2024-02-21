@@ -26,7 +26,7 @@ def get_quarter(coord):
             return 4
 
 
-def accuracy(pred, target, res_dir, epoch):  # todo: make this function more efficient eg torch.eq(pred, label).sum().item()/len(label)
+def accuracy(pred, target, res_dir, file_name):  # todo: make this function more efficient eg torch.eq(pred, label).sum().item()/len(label)
 
     total_samples = pred.shape[0]
     correct_quarters = 0
@@ -60,7 +60,7 @@ def accuracy(pred, target, res_dir, epoch):  # todo: make this function more eff
 
     plt.gca().set_aspect('equal')
 
-    plt.savefig(f'{res_dir}/pred_{epoch:04}', bbox_inches='tight')
+    plt.savefig(f'{res_dir}/{file_name}', bbox_inches='tight')
     plt.close()
 
     # for x, y in pred:
@@ -77,6 +77,6 @@ def stats(model, loss_func, test_trial, test_label, periods, res_dir, epoch=0):
         # -- compute stats
         # loss = loss_func(decision, test_label, model.rnn1.weight_hh_l0, periods)
         loss = loss_func(decision, test_label, model.W.weight, periods)
-        acc = accuracy(decision[:, -1, :], test_label[:, -1, :], res_dir, epoch)  # todo: currently looking at the last frame only
+        acc = accuracy(decision[:, -1, :], target[:, -1, :], res_dir, f'pred_{epoch:04}')
 
     return loss.item(), acc
