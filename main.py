@@ -94,11 +94,11 @@ class MyLoss(nn.Module):
 
     def forward(self, decision, target, W, periods):
 
-        # # -- compute communicability matrix fixme: temp commented out to run the code with mps.
-        # W_abs = abs(W)
-        # degree_matrix_ = torch.diag(W_abs.sum(dim=1) ** (-0.5))
-        # W_norm = torch.matmul(torch.matmul(degree_matrix_, W_abs), degree_matrix_)
-        # C = torch.matrix_exp(W_norm).fill_diagonal_(0.)
+        # -- compute communicability matrix fixme: temp commented out to run the code with mps.
+        W_abs = abs(W)
+        degree_matrix_ = torch.diag(W_abs.sum(dim=1) ** (-0.5))
+        W_norm = torch.matmul(torch.matmul(degree_matrix_, W_abs), degree_matrix_)
+        C = torch.matrix_exp(W_norm).fill_diagonal_(0.)
 
         # -- compute prediction loss
         loss_weights = {'delay': 1., 'stimulus': 1., 'test': 3.}
@@ -110,7 +110,7 @@ class MyLoss(nn.Module):
             idx += period['duration']
 
         # -- compute spatially regularized loss
-        return loss #+ self.reg * (W_abs * self.dist_mat * C).norm(p=1)
+        return loss + self.reg * (W_abs * self.dist_mat * C).norm(p=1)
 
 
 def parse_args():
