@@ -53,6 +53,7 @@ class DMTSDataset(Dataset):
             pass
 
         self.trials_path = [f'{data_dir}/trials/{f}' for f in os.listdir(f'{data_dir}/trials')]
+        self.trials_path.sort()
         # fixme: Seems it is standard to represent 0.5 s with 30 timesteps. Change if necessary.
         self.periods = [{'name': 'delay', 'duration': 3*frame_coef},
                         {'name': 'stimulus', 'duration': 3*frame_coef},
