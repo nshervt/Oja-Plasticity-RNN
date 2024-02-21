@@ -56,17 +56,16 @@ def accuracy(pred, target, res_dir, file_name):  # todo: make this function more
     plt.plot([1, 1], [-1, 1], 'lightgray', linestyle='--')
     plt.plot([-1, -1], [-1, 1], 'lightgray', linestyle='--')
 
-    plt.title(f'Accuracy: {correct_quarters / total_samples:.2f}')
+    acc = correct_quarters / total_samples
+
+    plt.title(f'Accuracy: {acc:.2f}')
 
     plt.gca().set_aspect('equal')
 
     plt.savefig(f'{res_dir}/{file_name}', bbox_inches='tight')
     plt.close()
 
-    # for x, y in pred:
-    #     log([x.cpu(), y.cpu()], f'{res_dir}/pred_{epoch}.txt')
-
-    return correct_quarters / total_samples
+    return acc
 
 
 def stats(model, loss_func, test_trial, test_label, periods, res_dir, epoch=0):
