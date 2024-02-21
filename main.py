@@ -80,7 +80,7 @@ class MyModel(nn.Module):
 
 
 class MyLoss(nn.Module):
-    def __init__(self, hidden_grid_dim, reg):
+    def __init__(self, hidden_grid_dim, reg, device):
         super(MyLoss, self).__init__()
 
         # -- loss params
@@ -88,7 +88,8 @@ class MyLoss(nn.Module):
         self.reg = reg
 
         # -- Euclidean distances between neurons
-        grid = torch.cartesian_prod(*[torch.arange(hidden_grid_dim[i]).float() for i in range(3)])
+        grid = torch.cartesian_prod(*[torch.arange(hidden_grid_dim[i], device=device).float()
+                                      for i in range(len(hidden_grid_dim))])
         self.dist_mat = torch.cdist(grid, grid, p=2)
 
     def forward(self, decision, target, W, periods):
@@ -195,7 +196,7 @@ def main():
 
     # todo: pass data_process to loss_func constructor
     # todo: pass periods to loss_func constructor
-    loss_func = MyLoss(hidden_grid_dim=(5, 5, 4), reg=args.reg)
+    loss_func = MyLoss(hidden_grid_dim=(8, 8), reg=args.reg, device=args.device)
 
     # -- store hidden weight connectivity
 
