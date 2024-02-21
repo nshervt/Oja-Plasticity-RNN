@@ -68,14 +68,14 @@ def accuracy(pred, target, res_dir, file_name):  # todo: make this function more
     return acc
 
 
-def stats(model, loss_func, test_trial, test_label, periods, res_dir, epoch=0):
+def stats(model, loss_func, trial, target, periods, res_dir, epoch=0):
     with torch.no_grad():
         # -- predict
-        decision = model(test_trial)
+        decision = model(trial)
 
         # -- compute stats
         # loss = loss_func(decision, test_label, model.rnn1.weight_hh_l0, periods)
-        loss = loss_func(decision, test_label, model.W.weight, periods)
+        loss = loss_func(decision, target, model.W.weight, periods)
         acc = accuracy(decision[:, -1, :], target[:, -1, :], res_dir, f'pred_{epoch:04}')
 
     return loss.item(), acc
