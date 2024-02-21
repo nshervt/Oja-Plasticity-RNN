@@ -241,7 +241,7 @@ def main():
     for i, (trial, target) in enumerate(task_conditions):
 
         with torch.no_grad():
-            decision, hidden_state = model(trial, return_hidden=True)
+            decision, hidden_state = model(trial.to(args.device), return_hidden=True)
         acc = accuracy(decision[:, -1, :], target[:, -1, :], args.res_dir, f'sample_{i}')
         print(f'Accuracy: {acc:.6f}')
 
