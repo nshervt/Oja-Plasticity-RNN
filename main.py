@@ -47,7 +47,7 @@ class MyModel(nn.Module):
         # -- eligibility trace
         return (1 - self.alph) * hidden + self.alph * pre_activation
 
-    def forward(self, x, hidden=None):
+    def forward(self, x, hidden=None, return_hidden=False):
 
         # -- conv2d layers
         batch_size, seq_len, height, width, channels = x.size()
@@ -76,7 +76,10 @@ class MyModel(nn.Module):
         x = torch.stack(output, 1)
 
         # -- output layer
-        return self.fc1(self.g(x))  # fixme, only return test period outputs? (with one frame delay(?))
+        if return_hidden:
+            return self.fc1(self.g(x)), x
+        else:
+            return self.fc1(self.g(x))
 
 
 class MyLoss(nn.Module):
