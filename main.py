@@ -6,9 +6,9 @@ import numpy as np
 
 from torch import nn
 from random import randrange
-from torch.utils.data import DataLoader, RandomSampler
+from torch.utils.data import DataLoader, RandomSampler, Subset
 
-from utils import stats, log
+from utils import stats, log, accuracy
 from Dataset import DMTSDataset, DataProcess
 
 
@@ -230,6 +230,23 @@ def main():
         # -- store stats
         log([loss_], f'{args.res_dir}/loss.txt')
         log([acc], f'{args.res_dir}/acc.txt')
+
+    # -- store the trained model
+    torch.save(model.state_dict(), f'{args.res_dir}/model.pth')
+
+    # -- load task conditions  # fixme: get task conditions from dataset?
+    task_conditions = DataLoader(Subset(dataset, [i * 14 for i in range(8)]), batch_size=1)
+
+    model.eval()
+    for i, (trial, target) in enumerate(task_conditions):
+
+        with torch.no_grad():
+            decision, hidden_state = model(trial, return_hidden=True)
+        acc = accuracy(decision[:, -1, :], target[:, -1, :], args.res_dir, f'sample_{i}')
+        print(f'Accuracy: {acc:.6f}')
+
+        # -- store hidden state
+        np.save(f'{args.res_dir}/hidden_state_{i}.npy', hidden_state.squeeze(0).detach().cpu().numpy())
 
 
 if __name__ == '__main__':
