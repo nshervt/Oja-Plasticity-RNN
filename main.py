@@ -222,11 +222,11 @@ def main():
             loss.backward()
             optim.step()
 
-            print(f'Epoch: {epoch}, Batch: {i + 1}, Loss: {loss.item():.6f}')
+            print(f'Epoch: {epoch + 1}, Batch: {i + 1}, Loss: {loss.item():.6f}')
 
         # -- log
         loss_, acc = stats(model, loss_func, test_trial, test_target, dataset.periods, args.res_dir, epoch)
-        print(f'Epoch: {epoch}, Loss: {loss_:.6f}, accuracy: {acc:.6f}')
+        print(f'Epoch: {epoch + 1}, Loss: {loss_:.6f}, accuracy: {acc:.6f}')
 
         # -- store stats
         log([loss_], f'{args.res_dir}/loss.txt')
