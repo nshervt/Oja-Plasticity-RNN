@@ -11,7 +11,7 @@ class DMTSDataset_Simple(Dataset):
     def __init__(self, n_samples=8):
 
         # -- define trial periods
-        frame_coef = 3
+        frame_coef = 1
         self.n_samples = n_samples
         self.periods = [{'name': 'delay', 'duration': 3*frame_coef},  # todo: optionally pass through input argument.
                         {'name': 'stimulus', 'duration': 3*frame_coef},
