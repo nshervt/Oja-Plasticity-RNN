@@ -202,6 +202,7 @@ def main():
     loss_func = MyLoss(hidden_grid_dim=(8, 8), reg=args.reg, device=args.device)
 
     # -- store hidden weight connectivity
+    np.save(f'{args.res_dir}/hh_weights_0.npy', model.W.weight.cpu().detach().numpy())
 
     # -- train
     model.train()
@@ -230,6 +231,8 @@ def main():
         # -- store stats
         log([loss_], f'{args.res_dir}/loss.txt')
         log([acc], f'{args.res_dir}/acc.txt')
+        if (epoch + 1) % 10 == 0:
+            np.save(f'{args.res_dir}/hh_weights_{epoch + 1}.npy', model.W.weight.cpu().detach().numpy())
 
     # -- store the trained model
     torch.save(model.state_dict(), f'{args.res_dir}/model.pth')
