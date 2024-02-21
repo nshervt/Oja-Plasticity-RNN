@@ -8,7 +8,7 @@ from torch.utils.data import Dataset
 
 
 class DMTSDataset(Dataset):
-    def __init__(self):
+    def __init__(self, frame_coef=1):
 
         # -- set the observation and sample sizes
         self.canvas_size = 80
@@ -54,8 +54,7 @@ class DMTSDataset(Dataset):
 
         self.trials_path = [f'{data_dir}/trials/{f}' for f in os.listdir(f'{data_dir}/trials')]
         # fixme: Seems it is standard to represent 0.5 s with 30 timesteps. Change if necessary.
-        frame_coef = 3
-        self.periods = [{'name': 'delay', 'duration': 3*frame_coef},  # todo: optionally pass through input argument.
+        self.periods = [{'name': 'delay', 'duration': 3*frame_coef},
                         {'name': 'stimulus', 'duration': 3*frame_coef},
                         {'name': 'delay', 'duration': 12*frame_coef},
                         {'name': 'test', 'duration': 3*frame_coef}]
