@@ -222,16 +222,14 @@ def main():
             loss.backward()
             optim.step()
 
-            print(f'Epoch: {epoch + 1}, Batch: {i + 1}, Loss: {loss.item():.6f}')
-
         # -- log
-        loss_, acc = stats(model, loss_func, test_trial, test_target, dataset.periods, args.res_dir, epoch)
-        print(f'Epoch: {epoch + 1}, Loss: {loss_:.6f}, accuracy: {acc:.6f}')
-
-        # -- store stats
-        log([loss_], f'{args.res_dir}/loss.txt')
-        log([acc], f'{args.res_dir}/acc.txt')
         if (epoch + 1) % 10 == 0:
+            loss_, acc = stats(model, loss_func, test_trial, test_target, dataset.periods, args.res_dir, epoch)
+            print(f'Epoch: {epoch + 1}, Loss: {loss_:.6f}, accuracy: {acc:.6f}')
+
+            # -- store stats
+            log([loss_], f'{args.res_dir}/loss.txt')
+            log([acc], f'{args.res_dir}/acc.txt')
             np.save(f'{args.res_dir}/hh_weights_{epoch + 1}.npy', model.W.weight.cpu().detach().numpy())
 
     # -- store the trained model
@@ -250,6 +248,7 @@ def main():
 
         # -- store hidden state
         np.save(f'{args.res_dir}/hidden_state_{i}.npy', hidden_state.squeeze(0).detach().cpu().numpy())
+        np.save(f'{args.res_dir}/hidden_state_g_{i}.npy', model.g(hidden_state).squeeze(0).detach().cpu().numpy())
 
 
 if __name__ == '__main__':
