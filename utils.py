@@ -76,6 +76,6 @@ def stats(model, loss_func, trial, target, periods, res_dir, epoch=0):
         # -- compute stats
         # loss = loss_func(decision, test_label, model.rnn1.weight_hh_l0, periods)
         loss = loss_func(decision, target, model.W.weight, periods)
-        acc = accuracy(decision[:, -1, :], target[:, -1, :], res_dir, f'pred_{epoch:04}')
+        acc = accuracy(decision[:, -1, :], target[:, -1, :], res_dir, f'pred_{epoch:05}')
 
     return loss.item(), acc

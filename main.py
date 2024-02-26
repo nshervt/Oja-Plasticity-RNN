@@ -232,7 +232,7 @@ def main():
             # -- store stats
             log([loss_], f'{args.res_dir}/loss.txt')
             log([acc], f'{args.res_dir}/acc.txt')
-            np.save(f'{args.res_dir}/hh_weights_{epoch + 1}.npy', model.W.weight.cpu().detach().numpy())
+            np.save(f'{args.res_dir}/hh_weights_{epoch + 1:05}.npy', model.W.weight.cpu().detach().numpy())
 
     # -- store the trained model
     torch.save(model.state_dict(), f'{args.res_dir}/model.pth')
