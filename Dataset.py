@@ -55,10 +55,10 @@ class DMTSDataset(Dataset):
         self.trials_path = [f'{data_dir}/trials/{f}' for f in os.listdir(f'{data_dir}/trials')]
         self.trials_path.sort()
         # fixme: Seems it is standard to represent 0.5 s with 30 timesteps. Change if necessary.
-        self.periods = [{'name': 'delay', 'duration': 3*frame_coef},
-                        {'name': 'stimulus', 'duration': 3*frame_coef},
-                        {'name': 'delay', 'duration': 12*frame_coef},
-                        {'name': 'test', 'duration': 3*frame_coef}]
+        self.periods = [{'name': 'delay', 'duration': 1*frame_coef},
+                        {'name': 'stimulus', 'duration': 1*frame_coef},
+                        {'name': 'delay', 'duration': 4*frame_coef},
+                        {'name': 'test', 'duration': 1*frame_coef}]
 
     def compute_offset(self, canvas_height, width, height, sample_type):
 

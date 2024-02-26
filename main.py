@@ -128,6 +128,7 @@ def parse_args():
 
     # -- data params
     parser.add_argument('--n_seq', type=int, default=1, help='.')
+    parser.add_argument('--frame_coef', type=int, default=10, help='.')
 
     # -- training params
     parser.add_argument('--batch_size', type=int, default=7, help='.')
@@ -182,7 +183,7 @@ def main():
     data_process = DataProcess(args.n_seq, args.batch_size, device=args.device)
 
     # -- load data
-    dataset = DMTSDataset()
+    dataset = DMTSDataset(frame_coef=args.frame_coef)
     train_sampler = RandomSampler(dataset, replacement=True, num_samples=args.n_seq*args.batch_size*args.n_batch)
     train_loader = DataLoader(dataset, sampler=train_sampler, batch_size=args.n_seq*args.batch_size)
     test_sampler = RandomSampler(dataset, replacement=True, num_samples=args.n_test)
