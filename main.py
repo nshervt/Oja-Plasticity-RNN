@@ -125,6 +125,7 @@ def parse_args():
 
     # -- model params
     parser.add_argument('--alph', type=float, default=0.2, help='.')
+    parser.add_argument('--hh_dim', type=int, default=64, help='.')
 
     # -- data params
     parser.add_argument('--n_seq', type=int, default=1, help='.')
@@ -192,7 +193,7 @@ def main():
     test_trial, test_target = test_trial.to(args.device), test_target.to(dtype=torch.float32, device=args.device)
 
     # -- model params
-    model = MyModel(input_size=1200, hidden_size=64, alph=args.alph).to(args.device)  # todo: pass data_process to model constructor
+    model = MyModel(input_size=1200, hidden_size=args.hh_dim, alph=args.alph).to(args.device)  # todo: pass data_process to model constructor
     test_duration = next((period['duration'] for period in dataset.periods if period['name'] == 'test'), None)
 
     # -- optimization params
