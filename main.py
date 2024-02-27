@@ -27,25 +27,27 @@ class MyModel(nn.Module):
 
         # -- recurrent layer
         self.alph = alph
+        self.alph_1 = 1. - alph
         self.hidden_size = hidden_size
         self.U = nn.Linear(input_size, hidden_size, bias=False)
         self.W = nn.Linear(hidden_size, hidden_size, bias=False)
         self.g = nn.Tanh()  # todo: change to nn.Tanh()
+
         if hh_init == 'orth':
             nn.init.orthogonal_(self.W.weight.data)
 
         # -- output layer params
         self.fc1 = nn.Linear(hidden_size, 2, bias=False)
 
-    def recurrence(self, input, hidden):
+    def recurrence(self, inp, hidden):
         """
             Recurrence function
         """
         # -- pre-activations
-        pre_activation = self.W(self.g(hidden)) + self.U(input)
+        pre_activation = self.W(self.g(hidden)) + inp
 
         # -- eligibility trace
-        return (1 - self.alph) * hidden + self.alph * pre_activation
+        return self.alph_1 * hidden + self.alph * pre_activation
 
     def forward(self, x, hidden=None, return_hidden=False):
 
@@ -69,6 +71,7 @@ class MyModel(nn.Module):
             # -- set h_0
             hidden = torch.zeros(x.size(0), self.hidden_size).to(x.device)
 
+        x = self.U(x)
         output = []
         for i in range(x.size(1)):
             hidden = self.recurrence(x[:, i, :], hidden)
