@@ -1,8 +1,9 @@
 import torch
 import numpy as np
-
 import matplotlib.pyplot as plt
+
 from torch.nn import functional as F
+from contextlib import contextmanager
 
 
 def log(data, filename):
@@ -79,3 +80,33 @@ def stats(model, loss_func, trial, target, periods, res_dir, epoch=0):
         acc = accuracy(decision[:, -1, :], target[:, -1, :], res_dir, f'pred_{epoch:05}')
 
     return loss.item(), acc
+
+@contextmanager
+def my_profiler(function_name='.', quit_code=True):
+    """
+        Context manager for profiling the meta-learning model.
+
+    This function is used to profile the meta-learning model. It uses the
+    `torch.autograd.profiler.profile` function to profile the model and
+    prints the results to the console.
+
+    :
+    """
+    # -- print profiling header
+    print(f'\nProfiling {function_name} . . .\n')
+
+    # -- start profiling
+    with torch.autograd.profiler.profile(record_shapes=True, profile_memory=True, use_cuda=True) as prof:
+        # -- yield to the caller and run the wrapped code
+        yield
+
+    # -- print profiling results
+    total_memory = prof.total_average()
+    print(prof.key_averages().table(sort_by="cpu_memory_usage", row_limit=20))
+    print(total_memory)
+
+    # -- quit if quit_code is True
+    if quit_code:
+        quit()
+    else:
+        print(f'\nFinished profiling {function_name} . . . . . . . . . . . . . .')
