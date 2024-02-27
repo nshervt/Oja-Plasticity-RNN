@@ -81,6 +81,7 @@ def stats(model, loss_func, trial, target, periods, res_dir, epoch=0):
 
     return loss.item(), acc
 
+
 @contextmanager
 def my_profiler(function_name='.', quit_code=True):
     """
