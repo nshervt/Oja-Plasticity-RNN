@@ -17,12 +17,12 @@ class MyModel(nn.Module):
         super(MyModel, self).__init__()
 
         # -- input layers
-        self.conv1 = nn.Conv2d(3, 6, kernel_size=5, stride=2, padding=1, bias=False)
-        self.conv2 = nn.Conv2d(6, 12, kernel_size=3, stride=2, padding=1, bias=False)
+        self.conv1 = nn.Conv2d(3, 4, kernel_size=5, stride=2, padding=1, bias=False)
+        self.conv2 = nn.Conv2d(4, 5, kernel_size=3, stride=2, padding=1, bias=False)
 
-        self.bn1 = nn.BatchNorm2d(6)
-        self.bn2 = nn.BatchNorm2d(12)
-        self.mxpl = nn.MaxPool2d(kernel_size=2, stride=2)
+        self.bn1 = nn.BatchNorm2d(4)
+        self.bn2 = nn.BatchNorm2d(5)
+        self.mxpl = nn.MaxPool2d(kernel_size=3, stride=3)
         self.relu = nn.ReLU()
 
         # -- recurrent layer
@@ -193,7 +193,7 @@ def main():
     test_trial, test_target = test_trial.to(args.device), test_target.to(dtype=torch.float32, device=args.device)
 
     # -- model params
-    model = MyModel(input_size=1200, hidden_size=args.hh_dim, alph=args.alph).to(args.device)  # todo: pass data_process to model constructor
+    model = MyModel(input_size=180, hidden_size=args.hh_dim, alph=args.alph).to(args.device)  # todo: pass data_process to model constructor
     test_duration = next((period['duration'] for period in dataset.periods if period['name'] == 'test'), None)
 
     # -- optimization params
