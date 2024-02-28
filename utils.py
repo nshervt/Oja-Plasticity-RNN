@@ -12,57 +12,39 @@ def log(data, filename):
         f.writelines('\n')
 
 
-def get_quarter(coord):
-    x, y = coord
-    if abs(x) > 1 or abs(y) > 1:
-        return 5
-    else:
-        if x >= 0 and y >= 0:
-            return 1
-        elif x < 0 and y >= 0:
-            return 2
-        elif x < 0 and y < 0:
-            return 3
-        else:
-            return 4
+def get_quadrant(coord):
+    x, y = coord[:, 0], coord[:, 1]
+    quarter = np.where((np.abs(x) > 1) | (np.abs(y) > 1), 5,
+                       np.where((x >= 0) & (y >= 0), 1,
+                                np.where((x < 0) & (y >= 0), 2,
+                                         np.where((x < 0) & (y < 0), 3, 4))))
+    return quarter
 
 
 def accuracy(pred, target, res_dir, file_name):  # todo: make this function more efficient eg torch.eq(pred, label).sum().item()/len(label)
 
-    total_samples = pred.shape[0]
-    correct_quarters = 0
-    for pred_coord, target_coord in zip(pred, target):
-        pred_quarter = get_quarter(pred_coord)
-        target_quarter = get_quarter(target_coord)
-        if pred_quarter == target_quarter:
-            correct_quarters += 1
+    # -- compute accuracy
+    pred_quad, target_quad = get_quadrant(pred), get_quadrant(target)
+    acc = np.equal(pred_quad, target_quad).sum().item() / len(pred)
 
-            # -- plot the prediction with a green circle
-            plt.plot(pred_coord[0].cpu(), pred_coord[1].cpu(), 'go')
-        else:
-            # -- plot the prediction with a red x
-            plt.plot(pred_coord[0].cpu(), pred_coord[1].cpu(), 'rx')
+    # -- plot correct saccades
+    correct_indices = np.where(pred_quad == target_quad)[0]
+    plt.plot(pred[correct_indices, 0].cpu(), pred[correct_indices, 1].cpu(), 'go')
 
-        # -- plot the target with a black triangle
-        plt.plot(target_coord[0].cpu(), target_coord[1].cpu(), 'k^')
+    # -- plot incorrect saccades
+    incorrect_indices = np.where(pred_quad != target_quad)[0]
+    plt.plot(pred[incorrect_indices, 0].cpu(), pred[incorrect_indices, 1].cpu(), 'rx')
 
+    # -- plot settings
+    plt.plot(target[:, 0].cpu(), target[:, 1].cpu(), 'k^')
+    plt.axhline(y=0, color='lightgray', linestyle='--')
+    plt.axvline(x=0, color='lightgray', linestyle='--')
+    plt.title(f'Accuracy: {acc:.2f}')
+    plt.gca().set_aspect('equal')
     plt.xlim([-1, 1])
     plt.ylim([-1, 1])
 
-    plt.axhline(y=0, color='lightgray', linestyle='--')
-    plt.axvline(x=0, color='lightgray', linestyle='--')
-
-    plt.plot([-1, 1], [1, 1], 'lightgray', linestyle='--')
-    plt.plot([-1, 1], [-1, -1], 'lightgray', linestyle='--')
-    plt.plot([1, 1], [-1, 1], 'lightgray', linestyle='--')
-    plt.plot([-1, -1], [-1, 1], 'lightgray', linestyle='--')
-
-    acc = correct_quarters / total_samples
-
-    plt.title(f'Accuracy: {acc:.2f}')
-
-    plt.gca().set_aspect('equal')
-
+    # -- store plot
     plt.savefig(f'{res_dir}/{file_name}', bbox_inches='tight')
     plt.close()
 
