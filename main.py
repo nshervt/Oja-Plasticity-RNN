@@ -150,6 +150,7 @@ def parse_args():
 
     # -- log params
     parser.add_argument('--test_name', type=str, default='', help='.')
+    parser.add_argument('--store_Whh', type=int, default=1, help='.')
 
     args = parser.parse_args()
 
@@ -171,6 +172,7 @@ def parse_args():
     with open(args.res_dir + '/args.txt', 'w') as fp:
         for item in vars(args).items():
             fp.write("{} : {}\n".format(item[0], item[1]))
+    args.store_Whh = bool(args.store_Whh)
 
     return args
 
@@ -207,7 +209,8 @@ def main():
     loss_func = MyLoss(hidden_grid_dim=(8, 8), reg=args.reg, device=args.device)
 
     # -- store hidden weight connectivity
-    np.save(f'{args.res_dir}/hh_weights_0.npy', model.W.weight.cpu().detach().numpy())
+    if args.store_Whh:
+        np.save(f'{args.res_dir}/hh_weights_0.npy', model.W.weight.cpu().detach().numpy())
 
     # -- train
     model.train()
@@ -235,7 +238,8 @@ def main():
             # -- store stats
             log([loss_], f'{args.res_dir}/loss.txt')
             log([acc], f'{args.res_dir}/acc.txt')
-            np.save(f'{args.res_dir}/hh_weights_{epoch + 1:05}.npy', model.W.weight.cpu().detach().numpy())
+            if args.store_Whh:
+                np.save(f'{args.res_dir}/hh_weights_{epoch + 1:05}.npy', model.W.weight.cpu().detach().numpy())
 
     # -- store the trained model
     torch.save(model.state_dict(), f'{args.res_dir}/model.pth')
