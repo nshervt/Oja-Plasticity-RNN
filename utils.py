@@ -24,7 +24,7 @@ def get_quadrant(coord):
 def accuracy(pred, target, res_dir, file_name):  # todo: make this function more efficient eg torch.eq(pred, label).sum().item()/len(label)
 
     # -- compute accuracy
-    pred_quad, target_quad = get_quadrant(pred), get_quadrant(target)
+    pred_quad, target_quad = get_quadrant(pred.cpu()), get_quadrant(target.cpu())
     acc = np.equal(pred_quad, target_quad).sum().item() / len(pred)
 
     # -- plot correct saccades
