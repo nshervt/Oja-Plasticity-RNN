@@ -206,7 +206,8 @@ def main():
 
     # todo: pass data_process to loss_func constructor
     # todo: pass periods to loss_func constructor
-    loss_func = MyLoss(hidden_grid_dim=(8, 8), reg=args.reg, device=args.device)
+    hidden_width = int(np.sqrt(args.hh_dim))
+    loss_func = MyLoss(hidden_grid_dim=(hidden_width, hidden_width), reg=args.reg, device=args.device)
 
     # -- store hidden weight connectivity
     if args.store_Whh:
