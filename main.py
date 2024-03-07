@@ -199,7 +199,6 @@ def main():
 
     # -- model params
     model = MyModel(input_size=180, hidden_size=args.hh_dim, alph=args.alph).to(args.device)  # todo: pass data_process to model constructor
-    test_duration = next((period['duration'] for period in dataset.periods if period['name'] == 'test'), None)
 
     # -- optimization params
     optim = torch.optim.Adam(model.parameters(), lr=args.lr)
