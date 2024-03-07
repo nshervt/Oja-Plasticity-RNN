@@ -52,8 +52,8 @@ class MyModel(nn.Module):
     def forward(self, x, hidden=None, return_hidden=False):
 
         # -- conv2d layers
-        batch_size, seq_len, height, width, channels = x.size()
-        x = x.permute(0, 1, 4, 2, 3).view(-1, channels, height, width).float()
+        batch_size, seq_len, channels, height, width = x.size()
+        x = x.view(-1, channels, height, width)
 
         x = self.conv1(x)
         x = self.bn1(x)
@@ -69,7 +69,7 @@ class MyModel(nn.Module):
         # -- recurrent layer
         if hidden is None:
             # -- set h_0
-            hidden = torch.zeros(x.size(0), self.hidden_size).to(x.device)
+            hidden = torch.zeros(x.size(0), self.hidden_size, device=x.device)
 
         x = self.U(x)
         output = []
@@ -195,10 +195,10 @@ def main():
     test_sampler = RandomSampler(dataset, replacement=True, num_samples=args.n_test)
     test_loader = DataLoader(dataset, sampler=test_sampler, batch_size=args.n_test)
     test_trial, test_target = next(iter(test_loader))
-    test_trial, test_target = test_trial.to(args.device), test_target.to(dtype=torch.float32, device=args.device)
+    test_trial, test_target = test_trial.to(args.device), test_target.to(args.device)
 
     # -- model params
-    model = MyModel(input_size=180, hidden_size=args.hh_dim, alph=args.alph).to(args.device)  # todo: pass data_process to model constructor
+    model = MyModel(input_size=180, hidden_size=args.hh_dim, alph=args.alph).to(args.device)  # todo: pass data_process to model constructor?
 
     # -- optimization params
     optim = torch.optim.Adam(model.parameters(), lr=args.lr)

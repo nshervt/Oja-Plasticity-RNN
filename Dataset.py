@@ -137,8 +137,7 @@ class DMTSDataset(Dataset):
             elif period['name'] == 'delay':
                 for t in range(period['duration']):
                     # -- construct trial observation
-                    # todo: make bg_color = (128, 128, 128) an argument later throughout the code
-                    observation.append(np.full((self.canvas_size, self.canvas_size, 3), (128, 128, 128), dtype=np.uint8))
+                    observation.append(np.full((3, self.canvas_size, self.canvas_size), 128, dtype=np.float32))
 
                     # -- construct trial decision
                     decision.append([0., 0.])
@@ -152,10 +151,10 @@ class DMTSDataset(Dataset):
 
         # todo: review implementations below, test it by running the script below.
         # -- open sample
-        stimulus = np.array(Image.open(self.trials_path[idx] + '/stimulus.png'))
+        stimulus = np.array(Image.open(self.trials_path[idx] + '/stimulus.png')).transpose(2, 0, 1)
 
         # -- open test
-        test = np.array(Image.open(self.trials_path[idx] + '/test.png'))
+        test = np.array(Image.open(self.trials_path[idx] + '/test.png')).transpose(2, 0, 1)
 
         # -- open label
         with open(self.trials_path[idx] + '/label.txt', 'r') as f:
@@ -164,7 +163,7 @@ class DMTSDataset(Dataset):
         # -- generate trial
         observation, decision = self.generate_trial(stimulus, test, label)
 
-        return np.array(observation), np.array(decision)  # todo: make torch later, maybe define transform in __init__
+        return np.array(observation), np.array(decision, dtype=np.float32)  # todo: make torch later, maybe define transform in __init__
 
 
 class DataProcess:
@@ -186,11 +185,12 @@ class DataProcess:
             Processing data.
 
         """
-        # -- reshape  # fixme: can we write this with one reshape only?
-        trial = trial.view(self.batch_size, self.n_seq, *trial.shape[1:]).reshape(self.batch_size, -1, *trial.shape[2:])
-        target = target.view(self.batch_size, self.n_seq, *target.shape[1:]).reshape(self.batch_size, -1, *target.shape[2:])
+        # -- reshape
+        if self.n_seq > 1:  # todo: check if still works with n_seq>1
+            trial = trial.view(self.batch_size, self.n_seq, *trial.shape[1:]).reshape(self.batch_size, -1, *trial.shape[2:])
+            target = target.view(self.batch_size, self.n_seq, *target.shape[1:]).reshape(self.batch_size, -1, *target.shape[2:])
 
-        return trial.float().to(self.device), target.float().to(self.device)
+        return trial.to(self.device), target.to(self.device)
 
     def reversed(self, decision, target):
         """
@@ -198,9 +198,10 @@ class DataProcess:
 
         """
         # -- reshape
-        decision = decision.view(self.batch_size, self.n_seq, -1, *decision.shape[2:]).\
-            reshape(self.batch_size*self.n_seq, -1, *decision.shape[2:])
-        target = target.view(self.batch_size, self.n_seq, -1, *target.shape[2:]).\
-            reshape(self.batch_size * self.n_seq, -1, *target.shape[2:])
+        if self.n_seq > 1:  # todo: check if still works with n_seq>1
+            decision = decision.view(self.batch_size, self.n_seq, -1, *decision.shape[2:]).\
+                reshape(self.batch_size*self.n_seq, -1, *decision.shape[2:])
+            target = target.view(self.batch_size, self.n_seq, -1, *target.shape[2:]).\
+                reshape(self.batch_size * self.n_seq, -1, *target.shape[2:])
 
         return decision, target
