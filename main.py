@@ -199,7 +199,7 @@ def main():
     test_trial, test_target = test_trial.to(args.device), test_target.to(args.device)
 
     # -- model params
-    model = MyModel(input_size=180, hidden_size=args.hh_dim, alph=args.alph).to(args.device)  # todo: pass data_process to model constructor?
+    model = MyModel(input_size=180, hidden_size=args.hh_dim, alph=args.alph, hh_init='orth').to(args.device)  # todo: pass data_process to model constructor?
 
     # -- optimization params
     optim = torch.optim.Adam(model.parameters(), lr=args.lr)
