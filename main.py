@@ -69,7 +69,7 @@ class MyModel(nn.Module):
         # -- recurrent layer
         if hidden is None:
             # -- set h_0
-            hidden = torch.zeros(x.size(0), self.hidden_size, device=x.device)
+            hidden = torch.zeros(batch_size, self.hidden_size, device=x.device)
 
         x = self.U(x)
         output = []
