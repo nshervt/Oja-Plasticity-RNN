@@ -192,9 +192,9 @@ def main():
     # -- load data
     dataset = DMTSDataset(frame_coef=args.frame_coef)
     train_sampler = RandomSampler(dataset, replacement=True, num_samples=args.n_seq*args.batch_size*args.n_batch)
-    train_loader = DataLoader(dataset, sampler=train_sampler, batch_size=args.n_seq*args.batch_size)
+    train_loader = DataLoader(dataset, sampler=train_sampler, batch_size=args.n_seq*args.batch_size, pin_memory=True)
     test_sampler = RandomSampler(dataset, replacement=True, num_samples=args.n_test)
-    test_loader = DataLoader(dataset, sampler=test_sampler, batch_size=args.n_test)
+    test_loader = DataLoader(dataset, sampler=test_sampler, batch_size=args.n_test, pin_memory=True)
     test_trial, test_target = next(iter(test_loader))
     test_trial, test_target = test_trial.to(args.device), test_target.to(args.device)
 
