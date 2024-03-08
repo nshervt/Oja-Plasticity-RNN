@@ -14,12 +14,15 @@ def log(data, filename):
 
 def get_quadrant(coord):
     x, y = coord[:, 0], coord[:, 1]
-    quarter = np.where((np.abs(x) > 1) | (np.abs(y) > 1), 5,
-                       np.where((x >= 0) & (y >= 0), 1,
-                                np.where((x < 0) & (y >= 0), 2,
-                                         np.where((x < 0) & (y < 0), 3, 4))))
-    return quarter
+    conditions = [
+        (np.abs(x) > 1) | (np.abs(y) > 1),
+        (x >= 0) & (y >= 0),
+        (x < 0) & (y >= 0),
+        (x < 0) & (y < 0)
+    ]
+    choices = [5, 1, 2, 3]
 
+    return np.select(conditions, choices, default=4)
 
 
 def accuracy(pred, target, res_dir, file_name):
