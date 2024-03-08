@@ -21,22 +21,23 @@ def get_quadrant(coord):
     return quarter
 
 
-def accuracy(pred, target, res_dir, file_name):  # todo: make this function more efficient eg torch.eq(pred, label).sum().item()/len(label)
+
+def accuracy(pred, target, res_dir, file_name):
 
     # -- compute accuracy
-    pred_quad, target_quad = get_quadrant(pred.cpu()), get_quadrant(target.cpu())
+    pred_quad, target_quad = get_quadrant(pred), get_quadrant(target)
     acc = np.equal(pred_quad, target_quad).sum().item() / len(pred)
 
     # -- plot correct saccades
     correct_indices = np.where(pred_quad == target_quad)[0]
-    plt.plot(pred[correct_indices, 0].cpu(), pred[correct_indices, 1].cpu(), 'go')
+    plt.plot(pred[correct_indices, 0], pred[correct_indices, 1], 'go')
 
     # -- plot incorrect saccades
     incorrect_indices = np.where(pred_quad != target_quad)[0]
-    plt.plot(pred[incorrect_indices, 0].cpu(), pred[incorrect_indices, 1].cpu(), 'rx')
+    plt.plot(pred[incorrect_indices, 0], pred[incorrect_indices, 1], 'rx')
 
     # -- plot settings
-    plt.plot(target[:, 0].cpu(), target[:, 1].cpu(), 'k^')
+    plt.plot(target[:, 0], target[:, 1], 'k^')
     plt.axhline(y=0, color='lightgray', linestyle='--')
     plt.axvline(x=0, color='lightgray', linestyle='--')
     plt.title(f'Accuracy: {acc:.2f}')
@@ -58,7 +59,7 @@ def stats(model, loss_func, trial, target, periods, res_dir, epoch=0):
 
         # -- compute stats
         loss = loss_func(decision, target, model.W.weight, periods)
-        acc = accuracy(decision[:, -1, :], target[:, -1, :], res_dir, f'pred_{epoch:05}')
+        acc = accuracy(decision[:, -1, :].cpu(), target[:, -1, :].cpu(), res_dir, f'pred_{epoch:05}')
 
     return loss.item(), acc
 
