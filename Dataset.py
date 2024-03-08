@@ -4,6 +4,7 @@ import numpy as np
 import torch.nn.functional as F
 
 from PIL import Image
+from torchvision import transforms
 from torch.utils.data import Dataset
 
 
@@ -52,13 +53,29 @@ class DMTSDataset(Dataset):
         except FileExistsError:
             pass
 
+        self.transform = transforms.Compose([transforms.ToTensor()])  # todo: consider transforms.Resize((dim, dim))
         self.trials_path = [f'{data_dir}/trials/{f}' for f in os.listdir(f'{data_dir}/trials')]
         self.trials_path.sort()
-        # fixme: Seems it is standard to represent 0.5 s with 30 timesteps. Change if necessary.
         self.periods = [{'name': 'delay', 'duration': 1*frame_coef},
                         {'name': 'stimulus', 'duration': 1*frame_coef},
                         {'name': 'delay', 'duration': 4*frame_coef},
                         {'name': 'test', 'duration': 1*frame_coef}]
+
+        # -- generate trials
+        self.observation, self.decision = [], []
+        for path in self.trials_path:
+            # -- open sample and test
+            stimulus = self.transform(Image.open(path + '/stimulus.png'))
+            test = self.transform(Image.open(path + '/test.png'))
+
+            # -- open label
+            with open(path + '/label.txt', 'r') as f:
+                label = [float(x) for x in f.read().split()]
+
+            # -- generate trial
+            observation, decision = self.generate_trial(stimulus, test, label)
+            self.observation.append(observation)
+            self.decision.append(decision)
 
     def compute_offset(self, canvas_height, width, height, sample_type):
 
@@ -113,57 +130,28 @@ class DMTSDataset(Dataset):
 
     def generate_trial(self, stimulus, test, label):
 
-        # -- construct trial
+        # -- construct trial observation and decision
         observation, decision = [], []
-
         for period in self.periods:
-
             if period['name'] == 'stimulus':
-                for t in range(period['duration']):
-                    # -- construct trial observation
-                    observation.append(stimulus)
-
-                    # -- construct trial decision
-                    decision.append([0., 0.])
+                observation.append(stimulus.repeat(period['duration'], 1, 1, 1))
+                decision.append(torch.tensor([0., 0.]).repeat(period['duration'], 1))
 
             elif period['name'] == 'test':
-                for t in range(period['duration']):
-                    # -- construct trial observation
-                    observation.append(test)
-
-                    # -- construct trial decision
-                    decision.append(label)
+                observation.append(test.repeat(period['duration'], 1, 1, 1))
+                decision.append(torch.tensor(label).repeat(period['duration'], 1))
 
             elif period['name'] == 'delay':
-                for t in range(period['duration']):
-                    # -- construct trial observation
-                    observation.append(np.full((3, self.canvas_size, self.canvas_size), 128, dtype=np.float32))
+                observation.append(torch.full((period['duration'], 3, self.canvas_size, self.canvas_size), 128. / 255))
+                decision.append(torch.tensor([0., 0.]).repeat(period['duration'], 1))
 
-                    # -- construct trial decision
-                    decision.append([0., 0.])
-
-        return observation, decision
+        return torch.cat(observation), torch.cat(decision)
 
     def __len__(self):
         return len(self.trials_path)
 
     def __getitem__(self, idx):
-
-        # todo: review implementations below, test it by running the script below.
-        # -- open sample
-        stimulus = np.array(Image.open(self.trials_path[idx] + '/stimulus.png')).transpose(2, 0, 1)
-
-        # -- open test
-        test = np.array(Image.open(self.trials_path[idx] + '/test.png')).transpose(2, 0, 1)
-
-        # -- open label
-        with open(self.trials_path[idx] + '/label.txt', 'r') as f:
-            label = [float(x) for x in f.read().split()]
-
-        # -- generate trial
-        observation, decision = self.generate_trial(stimulus, test, label)
-
-        return np.array(observation), np.array(decision, dtype=np.float32)  # todo: make torch later, maybe define transform in __init__
+        return self.observation[idx], self.decision[idx]
 
 
 class DataProcess:
