@@ -150,11 +150,11 @@ def parse_args():
 
     # -- data params
     parser.add_argument('--n_seq', type=int, default=1, help='.')
-    parser.add_argument('--frame_coef', type=int, default=10, help='.')
+    parser.add_argument('--frame_coef', type=int, default=150, help='.')
 
     # -- training params
     parser.add_argument('--batch_size', type=int, default=7, help='.')
-    parser.add_argument('--n_batch', type=int, default=7, help='.')
+    parser.add_argument('--n_batch', type=int, default=12, help='.')
     parser.add_argument('--n_epochs', type=int, default=10000, help='.')
     parser.add_argument('--n_test', type=int, default=100, help='.')
 
@@ -164,7 +164,7 @@ def parse_args():
 
     # -- optimizer params
     parser.add_argument('--reg', type=float, default=0.1, help='.')
-    parser.add_argument('--lr', type=float, default=0.00001, help='.')
+    parser.add_argument('--lr', type=float, default=0.00003, help='.')
 
     # -- log params
     parser.add_argument('--test_name', type=str, default='', help='.')
