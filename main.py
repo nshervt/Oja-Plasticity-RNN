@@ -124,7 +124,7 @@ class MyLoss(nn.Module):
         C = torch.matrix_exp(W_norm).fill_diagonal_(0.)
 
         # -- compute prediction loss
-        loss_weights = {'delay': 1., 'stimulus': 1., 'test': 3.}
+        loss_weights = {'fixation': 1., 'delay': 1., 'stimulus': 1., 'test': 3.}
         loss = 0.
         idx = 0
         for period in self.periods:
