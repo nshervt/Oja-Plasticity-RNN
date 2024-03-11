@@ -228,7 +228,7 @@ def main():
 
     # -- store hidden weight connectivity
     if args.store_Whh:
-        np.save(f'{args.res_dir}/hh_weights_0.npy', model.rnn.W.weight.cpu().detach().numpy())
+        np.save(f'{args.res_dir}/hh_weights_00000.npy', model.rnn.W.weight.cpu().detach().numpy())
 
     # -- train
     model.train()
