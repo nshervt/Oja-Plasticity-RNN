@@ -29,7 +29,6 @@ class DMTSDataset(Dataset):
                         {'name': 'test', 'duration': int(0.5*fps)}]
         self.distract_frame = int(t_distract*fps)
 
-
         # -- list samples (and distractors)
         samples = [f'{data_dir}/samples/{f}' for f in os.listdir(f'{data_dir}/samples')]
         samples.sort()

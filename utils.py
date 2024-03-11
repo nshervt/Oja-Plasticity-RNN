@@ -54,6 +54,7 @@ def accuracy(pred, target, res_dir, file_name):
 
     return acc
 
+
 def stats(model, loss_func, trial, target, res_dir, periods, epoch=0):
     with torch.no_grad():
         # -- predict
