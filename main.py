@@ -88,10 +88,9 @@ class MyModel(nn.Module):
         x = self.relu(x)
         x = self.mxpl(x)
 
+        # -- recurrent layer
         x = x.reshape(x.size(0), -1)
         x = x.view(batch_size, seq_len, x.size(1))
-
-        # -- recurrent layer
         x = self.rnn(x, hidden)
 
         # -- output layer
@@ -216,13 +215,12 @@ def main():
     test_trial, test_target = test_trial.to(args.device), test_target.to(args.device)
 
     # -- model params
-    model = MyModel(input_size=180, hidden_size=args.hh_dim, alph=args.alph, hh_init='orth', rnn_activation=args.rnn_activation).to(args.device)  # todo: pass data_process to model constructor?
+    model = MyModel(input_size=180, hidden_size=args.hh_dim, alph=args.alph, hh_init='orth', 
+                    rnn_activation=args.rnn_activation).to(args.device)
 
     # -- optimization params
-    optim = torch.optim.Adam(model.parameters(), lr=args.lr)
-
-    # todo: pass data_process to loss_func constructor
     hidden_width = int(np.sqrt(args.hh_dim))
+    optim = torch.optim.Adam(model.parameters(), lr=args.lr)
     loss_func = MyLoss(hidden_grid_dim=(hidden_width, hidden_width), reg=args.reg, periods=dataset.periods,
                        device=args.device)
 
