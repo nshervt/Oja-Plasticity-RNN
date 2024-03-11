@@ -10,7 +10,7 @@ from torch.utils.data import Dataset
 
 
 class DMTSDataset(Dataset):
-    def __init__(self, fps=300, distract=False):
+    def __init__(self, fps=300, distract=False, t_delay=2., t_distract=0.25):
         """
             Initialize the DMTSDataset object.
 
@@ -25,8 +25,10 @@ class DMTSDataset(Dataset):
         data_dir = './data/Tiergan-DMTS-20181205' if distract else './data/Tiergan-DMTS-20180809'
         self.periods = [{'name': 'fixation', 'duration': int(0.5*fps)},
                         {'name': 'stimulus', 'duration': int(0.5*fps)},
-                        {'name': 'delay', 'duration': int(2.*fps)},
+                        {'name': 'delay', 'duration': int(t_delay*fps)},
                         {'name': 'test', 'duration': int(0.5*fps)}]
+        self.distract_frame = int(t_distract*fps)
+
 
         # -- list samples (and distractors)
         samples = [f'{data_dir}/samples/{f}' for f in os.listdir(f'{data_dir}/samples')]
@@ -136,8 +138,8 @@ class DMTSDataset(Dataset):
                 if distractor is not None:
                     observation.append(torch.full((period['duration'] // 2, 3, self.canvas_size, self.canvas_size),
                                                   128. / 255))
-                    observation.append(distractor.repeat(self.periods[0]['duration'] // 2, 1, 1, 1))
-                    observation.append(torch.full(((period['duration'] - self.periods[0]['duration']) // 2, 3,
+                    observation.append(distractor.repeat(self.distract_frame, 1, 1, 1))
+                    observation.append(torch.full((int(np.ceil(period['duration'] / 2)) - self.distract_frame, 3,
                                                    self.canvas_size, self.canvas_size), 128. / 255))
                 else:
                     observation.append(torch.full((period['duration'], 3, self.canvas_size, self.canvas_size),
