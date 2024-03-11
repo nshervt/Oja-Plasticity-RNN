@@ -12,8 +12,50 @@ from utils import stats, log, accuracy
 from Dataset import DMTSDataset, DataProcess
 
 
+class MyRNN(nn.Module):
+    def __init__(self, alph, input_size, hidden_size, hh_init=None, activation='tanh'):
+        super(MyRNN, self).__init__()
+
+        # -- recurrent layer
+        self.alph = alph
+        self.alph_1 = 1. - alph
+        self.hidden_size = hidden_size
+        self.U = nn.Linear(input_size, hidden_size, bias=False)
+        self.W = nn.Linear(hidden_size, hidden_size, bias=False)
+        if activation == 'relu':
+            self.g = nn.ReLU()
+        elif activation == 'tanh':
+            self.g = nn.Tanh() 
+
+        if hh_init == 'orth':
+            nn.init.orthogonal_(self.W.weight.data)
+
+    def recurrence(self, inp, hidden):
+        """
+            Recurrence function
+        """
+        # -- pre-activations
+        pre_activation = self.W(self.g(hidden)) + inp
+
+        # -- eligibility trace
+        return self.alph_1 * hidden + self.alph * pre_activation
+
+    def forward(self, x, hidden=None):
+        if hidden is None:
+            # -- set h_0
+            hidden = torch.zeros(x.size(0), self.hidden_size, device=x.device)
+
+        x = self.U(x)
+        output = []
+        for i in range(x.size(1)):
+            hidden = self.recurrence(x[:, i, :], hidden)
+            output.append(hidden)
+
+        return torch.stack(output, 1)
+
+
 class MyModel(nn.Module):
-    def __init__(self, input_size, hidden_size, alph=1., hh_init=None):
+    def __init__(self, input_size, hidden_size, alph=1., hh_init=None, rnn_activation='tanh'):
         super(MyModel, self).__init__()
 
         # -- input layers
@@ -26,28 +68,11 @@ class MyModel(nn.Module):
         self.relu = nn.ReLU()
 
         # -- recurrent layer
-        self.alph = alph
-        self.alph_1 = 1. - alph
-        self.hidden_size = hidden_size
-        self.U = nn.Linear(input_size, hidden_size, bias=False)
-        self.W = nn.Linear(hidden_size, hidden_size, bias=False)
-        self.g = nn.Tanh()  # todo: change to nn.Tanh()
-
-        if hh_init == 'orth':
-            nn.init.orthogonal_(self.W.weight.data)
+        self.rnn = MyRNN(alph, input_size, hidden_size, hh_init, rnn_activation)
+        # self.rnn = torch.compile(self.rnn)
 
         # -- output layer params
         self.fc1 = nn.Linear(hidden_size, 2, bias=False)
-
-    def recurrence(self, inp, hidden):
-        """
-            Recurrence function
-        """
-        # -- pre-activations
-        pre_activation = self.W(self.g(hidden)) + inp
-
-        # -- eligibility trace
-        return self.alph_1 * hidden + self.alph * pre_activation
 
     def forward(self, x, hidden=None, return_hidden=False):
 
@@ -67,22 +92,13 @@ class MyModel(nn.Module):
         x = x.view(batch_size, seq_len, x.size(1))
 
         # -- recurrent layer
-        if hidden is None:
-            # -- set h_0
-            hidden = torch.zeros(batch_size, self.hidden_size, device=x.device)
-
-        x = self.U(x)
-        output = []
-        for i in range(x.size(1)):
-            hidden = self.recurrence(x[:, i, :], hidden)
-            output.append(hidden)
-        x = torch.stack(output, 1)
+        x = self.rnn(x, hidden)
 
         # -- output layer
         if return_hidden:
-            return self.fc1(self.g(x)), x
+            return self.fc1(self.rnn.g(x)), x
         else:
-            return self.fc1(self.g(x))
+            return self.fc1(self.rnn.g(x))
 
 
 class MyLoss(nn.Module):
@@ -130,6 +146,7 @@ def parse_args():
     # -- model params
     parser.add_argument('--alph', type=float, default=0.2, help='.')
     parser.add_argument('--hh_dim', type=int, default=64, help='.')
+    parser.add_argument('--rnn_activation', type=str, default='tanh', help='.')
 
     # -- data params
     parser.add_argument('--n_seq', type=int, default=1, help='.')
@@ -199,20 +216,19 @@ def main():
     test_trial, test_target = test_trial.to(args.device), test_target.to(args.device)
 
     # -- model params
-    model = MyModel(input_size=180, hidden_size=args.hh_dim, alph=args.alph, hh_init='orth').to(args.device)  # todo: pass data_process to model constructor?
+    model = MyModel(input_size=180, hidden_size=args.hh_dim, alph=args.alph, hh_init='orth', rnn_activation=args.rnn_activation).to(args.device)  # todo: pass data_process to model constructor?
 
     # -- optimization params
     optim = torch.optim.Adam(model.parameters(), lr=args.lr)
 
     # todo: pass data_process to loss_func constructor
-    # todo: pass periods to loss_func constructor
     hidden_width = int(np.sqrt(args.hh_dim))
     loss_func = MyLoss(hidden_grid_dim=(hidden_width, hidden_width), reg=args.reg, periods=dataset.periods,
                        device=args.device)
 
     # -- store hidden weight connectivity
     if args.store_Whh:
-        np.save(f'{args.res_dir}/hh_weights_0.npy', model.W.weight.cpu().detach().numpy())
+        np.save(f'{args.res_dir}/hh_weights_0.npy', model.rnn.W.weight.cpu().detach().numpy())
 
     # -- train
     model.train()
@@ -225,7 +241,7 @@ def main():
 
             # -- loss
             decision, target = data_process.reversed(decision, target)  # todo: take to loss_func.forward
-            loss = loss_func(decision, target, model.W.weight)
+            loss = loss_func(decision, target, model.rnn.W.weight)
 
             # -- update weights
             optim.zero_grad()
@@ -241,7 +257,7 @@ def main():
             log([loss_], f'{args.res_dir}/loss.txt')
             log([acc], f'{args.res_dir}/acc.txt')
             if args.store_Whh:
-                np.save(f'{args.res_dir}/hh_weights_{epoch + 1:05}.npy', model.W.weight.cpu().detach().numpy())
+                np.save(f'{args.res_dir}/hh_weights_{epoch + 1:05}.npy', model.rnn.W.weight.cpu().detach().numpy())
 
     # -- store the trained model
     torch.save(model.state_dict(), f'{args.res_dir}/model.pth')
@@ -259,7 +275,7 @@ def main():
 
         # -- store hidden state
         np.save(f'{args.res_dir}/hidden_state_{i}.npy', hidden_state.squeeze(0).detach().cpu().numpy())
-        np.save(f'{args.res_dir}/hidden_state_g_{i}.npy', model.g(hidden_state).squeeze(0).detach().cpu().numpy())
+        np.save(f'{args.res_dir}/hidden_state_g_{i}.npy', model.rnn.g(hidden_state).squeeze(0).detach().cpu().numpy())
 
 
 if __name__ == '__main__':

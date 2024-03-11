@@ -61,7 +61,7 @@ def stats(model, loss_func, trial, target, res_dir, epoch=0):
         decision = model(trial)
 
         # -- compute stats
-        loss = loss_func(decision, target, model.W.weight)
+        loss = loss_func(decision, target, model.rnn.W.weight)
         acc = accuracy(decision[:, -1, :].cpu(), target[:, -1, :].cpu(), res_dir, f'pred_{epoch:05}')
 
     return loss.item(), acc
