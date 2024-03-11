@@ -10,7 +10,7 @@ from torch.utils.data import Dataset
 
 
 class DMTSDataset(Dataset):
-    def __init__(self, frame_coef=150, distract=False):
+    def __init__(self, fps=300, distract=False):
         """
             Initialize the DMTSDataset object.
 
@@ -23,10 +23,10 @@ class DMTSDataset(Dataset):
 
         # -- dataset params
         data_dir = './data/Tiergan-DMTS-20181205' if distract else './data/Tiergan-DMTS-20180809'
-        self.periods = [{'name': 'fixation', 'duration': 1*frame_coef},
-                        {'name': 'stimulus', 'duration': 1*frame_coef},
-                        {'name': 'delay', 'duration': 4*frame_coef},
-                        {'name': 'test', 'duration': 1*frame_coef}]
+        self.periods = [{'name': 'fixation', 'duration': int(0.5*fps)},
+                        {'name': 'stimulus', 'duration': int(0.5*fps)},
+                        {'name': 'delay', 'duration': int(2.*fps)},
+                        {'name': 'test', 'duration': int(0.5*fps)}]
 
         # -- list samples (and distractors)
         samples = [f'{data_dir}/samples/{f}' for f in os.listdir(f'{data_dir}/samples')]
