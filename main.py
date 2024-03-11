@@ -101,7 +101,7 @@ class MyModel(nn.Module):
 
 
 class MyLoss(nn.Module):
-    def __init__(self, hidden_grid_dim, reg, periods, device):
+    def __init__(self, hidden_grid_dim, reg, device):
         super(MyLoss, self).__init__()
 
         # -- loss params
@@ -112,9 +112,8 @@ class MyLoss(nn.Module):
         grid = torch.cartesian_prod(*[torch.arange(hidden_grid_dim[i], device=device).float()
                                       for i in range(len(hidden_grid_dim))])
         self.dist_mat = torch.cdist(grid, grid, p=2)
-        self.periods = periods
 
-    def forward(self, decision, target, W):
+    def forward(self, decision, target, W, periods):
 
         # -- compute communicability matrix fixme: temp commented out to run the code with mps.
         W_abs = abs(W)
@@ -126,7 +125,7 @@ class MyLoss(nn.Module):
         loss_weights = {'fixation': 1., 'delay': 1., 'stimulus': 1., 'test': 3.}
         loss = 0.
         idx = 0
-        for period in self.periods:
+        for period in periods:
             loss += loss_weights[period['name']] * self.loss_task(decision[:, idx:idx+period['duration'], :],
                                                                   target[:, idx:idx+period['duration'], :])
             idx += period['duration']
@@ -221,8 +220,7 @@ def main():
     # -- optimization params
     hidden_width = int(np.sqrt(args.hh_dim))
     optim = torch.optim.Adam(model.parameters(), lr=args.lr)
-    loss_func = MyLoss(hidden_grid_dim=(hidden_width, hidden_width), reg=args.reg, periods=dataset.periods,
-                       device=args.device)
+    loss_func = MyLoss(hidden_grid_dim=(hidden_width, hidden_width), reg=args.reg, device=args.device)
 
     # -- store hidden weight connectivity
     if args.store_Whh:
@@ -239,7 +237,7 @@ def main():
 
             # -- loss
             decision, target = data_process.reversed(decision, target)  # todo: take to loss_func.forward
-            loss = loss_func(decision, target, model.rnn.W.weight)
+            loss = loss_func(decision, target, model.rnn.W.weight, dataset.periods)
 
             # -- update weights
             optim.zero_grad()
@@ -248,7 +246,7 @@ def main():
 
         # -- log
         if (epoch + 1) % 10 == 0:
-            loss_, acc = stats(model, loss_func, test_trial, test_target, args.res_dir, epoch)
+            loss_, acc = stats(model, loss_func, test_trial, test_target, args.res_dir, dataset.periods, epoch)
             print(f'Epoch: {epoch + 1}, Loss: {loss_:.6f}, accuracy: {acc:.6f}')
 
             # -- store stats
