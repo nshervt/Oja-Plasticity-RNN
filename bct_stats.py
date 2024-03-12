@@ -1,4 +1,5 @@
 # import torch
+import os
 import numpy as np
 import matplotlib.pyplot as plt
 import bct
@@ -43,24 +44,29 @@ def small_worldness(A, hh_dim=225):
     return smw
 
 
-res_dirs = ['./results/se/2024-01-29_13-44-18_2',
-            './results/vanilla/2024-01-29_13-41-59_32']
+res_dir = './results/test_1'
+epochs = 5000
 
+# -- get all folders in res_dir
+res_dirs = [f'{res_dir}/{f}' for f in os.listdir(res_dir) if os.path.isdir(f'{res_dir}/{f}')]
+res_dirs.sort()
 
-for res_dir in res_dirs:
-    mod = []
-    smw = []
-    for i in range(20+1):
+# -- compute modularity and small-worldness for each test
+for res_dir in [res_dirs]:
+    mod, smw = [], []
+    for i in range(9, epochs, 100):
+        print(i+1)
+
         # -- load hidden weights
-        hh_weight = np.load(f'{res_dir}/hh_weights_{i}.npy')
+        hh_weight = np.load(f'{res_dir}/hh_weights_{i+1:05}.npy')
 
         # -- turn the matrix into a binary matrix by thresholding it at the 90th percentile
         hh_weight_ = np.where(abs(hh_weight) > np.quantile(hh_weight, q=0.9), 1, 0)
 
-        # -- compute the modularity of the network
-        _, q_stat = bct.modularity_und(hh_weight_, gamma=1)
+        # -- compute the modularity and small-worldness of the network
+        _, mod_ = bct.modularity_und(hh_weight_, gamma=1)
         smw_ = small_worldness(hh_weight_, hh_dim=len(hh_weight_))
 
         # -- store graph stats
-        log([q_stat], f'{res_dir}/mod.txt')
+        log([mod_], f'{res_dir}/_mod.txt')
         log([smw_], f'{res_dir}/_smw.txt')
