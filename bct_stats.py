@@ -3,11 +3,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 import bct
 
+from utils import log
 
-def log(data, filename):
-    with open(filename, 'a') as f:
-        np.savetxt(f, np.array(data), newline=' ', fmt='%0.6f')
-        f.writelines('\n')
 
 
 def small_worldness(A):
