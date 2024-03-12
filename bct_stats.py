@@ -6,8 +6,14 @@ import bct
 from utils import log
 
 
+def small_worldness(A, hh_dim=225):
+    """
 
-def small_worldness(A):
+    This version of the function is implemented by
+     https://doi.org/10.1038/s42256-023-00748-9
+    :param A:
+    :return:
+    """
     # Empirical clustering and path length
     clu = np.mean(bct.clustering_coef_bu(A))
     pth = bct.efficiency_bin(A)
@@ -16,7 +22,7 @@ def small_worldness(A):
     cluperm = np.zeros((nperm, 1))
     pthperm = np.zeros((nperm, 1))
     for perm in range(nperm):
-        Wperm = np.random.rand(100, 100)
+        Wperm = np.random.rand(hh_dim, hh_dim)
         # Make it into a matrix
         Wperm = np.matrix(Wperm)
         # Make symmetrical
@@ -53,7 +59,8 @@ for res_dir in res_dirs:
 
         # -- compute the modularity of the network
         _, q_stat = bct.modularity_und(hh_weight_, gamma=1)
+        smw_ = small_worldness(hh_weight_, hh_dim=len(hh_weight_))
 
         # -- store graph stats
         log([q_stat], f'{res_dir}/mod.txt')
-        log([small_worldness(hh_weight_)], f'{res_dir}/smw.txt')
+        log([smw_], f'{res_dir}/_smw.txt')
