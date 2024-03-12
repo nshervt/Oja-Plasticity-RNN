@@ -70,3 +70,16 @@ for res_dir in [res_dirs]:
         # -- store graph stats
         log([mod_], f'{res_dir}/_mod.txt')
         log([smw_], f'{res_dir}/_smw.txt')
+
+        mod.append(mod_)
+        smw.append(smw_)
+
+    # -- plot the stats
+    plt.plot(mod, label='Modularity')
+    plt.savefig(f'{res_dir}/modularity.png', bbox_inches='tight')
+    plt.close()
+
+    plt.plot(smw, label='Small-worldness')
+    plt.savefig(f'{res_dir}/small_worldness.png', bbox_inches='tight')
+    plt.close()
+
