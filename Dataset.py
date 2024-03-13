@@ -10,7 +10,7 @@ from torch.utils.data import Dataset
 
 
 class DMTSDataset(Dataset):
-    def __init__(self, fps=300, distract=False, t_delay=2., t_distract=0.25):
+    def __init__(self, fps=300, distract=False, t_delay=2., t_distract=0.25, p_distract=0.5):
         """
             Initialize the DMTSDataset object.
 
@@ -49,7 +49,7 @@ class DMTSDataset(Dataset):
                     test = self.generate_obs(tests_, ['upper left', 'lower right'], img_height=image_size)
 
                     # -- distractor observation
-                    if distract and random.choice([True, False]):
+                    if distract and random.choices([True, False], weights=[p_distract, 1 - p_distract])[0]:
                         # -- select distractor
                         distractor_ = random.choice(distractors)
                         distractor = self.generate_obs([distractor_], ['center'], img_height=image_size)
