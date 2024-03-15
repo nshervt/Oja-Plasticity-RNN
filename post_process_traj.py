@@ -31,7 +31,7 @@ for i_epoch, delay in enumerate(t_delays):
     task_conditions = DataLoader(Subset(dataset, [i * 14 for i in range(8)]), batch_size=1)
 
     # -- evaluate model
-    firing_rates = []
+    firing_rates, firing_rates_g = [], []
     for i, (trial, target) in enumerate(task_conditions):
         with torch.no_grad():
             decision, hidden_state = model(trial.to(device), return_hidden=True)
@@ -42,9 +42,11 @@ for i_epoch, delay in enumerate(t_delays):
         # -- store hidden state
         if acc == 1.0:  # todo: remove
             firing_rates.append(hidden_state.squeeze(0).detach().cpu().numpy())
+            firing_rates_g.append(model.rnn.g(hidden_state).squeeze(0).detach().cpu().numpy())
 
     # -- store hidden state
     np.save(f'{res_dir}/hidden_state_delay_{int(delay * 1000)}ms.npy', firing_rates)
+    np.save(f'{res_dir}/hidden_state_g_delay_{int(delay * 1000)}ms.npy', firing_rates_g)
 
     # # -- store hidden state
     # np.save(f'{args.res_dir}/hidden_state_delay_{int(delay * 1000)}ms_{i}.npy',
