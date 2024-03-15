@@ -3,7 +3,7 @@ import numpy as np
 
 from main import MyModel
 from utils import accuracy
-from Dataset import DMTSDataset
+from Dataset import DMTSDataset_old
 
 from torch.utils.data import DataLoader, Subset
 
@@ -27,7 +27,7 @@ model.eval()
 for i_epoch, delay in enumerate(t_delays):
 
     # -- load task conditions  # fixme: get task conditions from dataset?
-    dataset = DMTSDataset(fps=fps, distract=True, t_delay=delay, t_distract=0.25, p_distract=1.)
+    dataset = DMTSDataset_old(fps=fps, distract=True, t_delay=delay, t_distract=0.25, p_distract=1., p_distractor_a=0.5)
     task_conditions = DataLoader(Subset(dataset, [i * 14 for i in range(8)]), batch_size=1)
 
     # -- evaluate model
