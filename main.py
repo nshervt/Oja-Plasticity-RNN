@@ -247,7 +247,7 @@ def main():
         # -- log
         if (epoch + 1) % 10 == 0:
             model.eval()
-            loss_, acc = stats(model, loss_func, test_trial, test_target, args.res_dir, dataset.periods, epoch + 1)
+            loss_, acc = stats(model, loss_func, test_trial, test_target, test_lengths, args.res_dir, dataset.periods, epoch + 1)
             print(f'Epoch: {epoch + 1}, Loss: {loss_:.6f}, accuracy: {acc:.6f}')
 
             # -- store stats
