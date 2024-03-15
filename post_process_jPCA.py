@@ -1,7 +1,8 @@
-import numpy as np
 import jPCA
-from jPCA.util import load_churchland_data, plot_projections
+import numpy as np
 import matplotlib.pyplot as plt
+
+from jPCA.util import plot_projections
 
 fps = 300
 res_dir = './results/test_2/2024-03-11_16-10-42_30'
