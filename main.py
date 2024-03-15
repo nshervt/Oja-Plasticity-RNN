@@ -8,7 +8,7 @@ from torch import nn
 from random import randrange
 from torch.utils.data import DataLoader, RandomSampler, Subset
 
-from utils import stats, log, accuracy
+from utils import stats, log, accuracy, my_collate_fn
 from Dataset import DMTSDataset, DataProcess
 
 
@@ -113,7 +113,7 @@ class MyLoss(nn.Module):
                                       for i in range(len(hidden_grid_dim))])
         self.dist_mat = torch.cdist(grid, grid, p=2)
 
-    def forward(self, decision, target, W, periods):
+    def forward(self, decision, target, lengths, W, periods):
 
         # -- compute communicability matrix fixme: temp commented out to run the code with mps.
         W_abs = abs(W)
@@ -122,13 +122,11 @@ class MyLoss(nn.Module):
         C = torch.matrix_exp(W_norm).fill_diagonal_(0.)
 
         # -- compute prediction loss
-        loss_weights = {'fixation': 1., 'delay': 1., 'stimulus': 1., 'test': 3.}
         loss = 0.
-        idx = 0
-        for period in periods:
-            loss += loss_weights[period['name']] * self.loss_task(decision[:, idx:idx+period['duration'], :],
-                                                                  target[:, idx:idx+period['duration'], :])
-            idx += period['duration']
+        for i in range(len(lengths)):
+            loss += (self.loss_task(decision[i, :lengths[i], :], target[i, :lengths[i], :])
+                     + 2 * self.loss_task(decision[i, -periods[-1]['duration']:, :],
+                                          target[i, -periods[-1]['duration']:, :]))
 
         # -- compute spatially regularized loss
         return loss + self.reg * (W_abs * self.dist_mat * C).norm(p=1)
@@ -203,7 +201,17 @@ def main():
 
     # -- data params
     data_process = DataProcess(args.n_seq, args.batch_size, device=args.device)
-    t_delays = [1., 1.41, 2., 2.83, 4.]
+
+    # -- load data
+    dataset = DMTSDataset(fps=args.fps, distract=True, t_distract=0.25)
+    train_sampler = RandomSampler(dataset, replacement=True, num_samples=args.n_seq*args.batch_size*args.n_batch)
+    train_loader = DataLoader(dataset, sampler=train_sampler, batch_size=args.n_seq*args.batch_size, pin_memory=True,
+                              collate_fn=my_collate_fn)
+    test_sampler = RandomSampler(dataset, replacement=True, num_samples=args.n_test)
+    test_loader = DataLoader(dataset, sampler=test_sampler, batch_size=args.n_test, pin_memory=True,
+                              collate_fn=my_collate_fn)
+    test_trial, test_target, test_lengths = next(iter(test_loader))
+    test_trial, test_target = test_trial.to(args.device), test_target.to(args.device)
 
     # -- model params
     model = MyModel(input_size=180, hidden_size=args.hh_dim, alph=args.alph, hh_init='orth', 
@@ -219,48 +227,34 @@ def main():
         np.save(f'{args.res_dir}/hh_weights_00000.npy', model.rnn.W.weight.cpu().detach().numpy())
 
     # -- train
-    for i_epoch, delay in enumerate(t_delays):
+    for epoch in range(args.n_epochs):
+        model.train()
+        for i, (trial, target, lengths) in enumerate(train_loader):
 
-        print(f'Training for delay : {delay * 1000}ms . . . ')
+            # -- decision
+            trial, target = data_process(trial, target)  # todo: take to model.forward
+            decision = model(trial)
 
-        # -- load data
-        dataset = DMTSDataset(fps=args.fps, distract=True, t_delay=delay, t_distract=0.25)
-        train_sampler = RandomSampler(dataset, replacement=True, num_samples=args.n_seq*args.batch_size*args.n_batch)
-        train_loader = DataLoader(dataset, sampler=train_sampler, batch_size=args.n_seq*args.batch_size, pin_memory=True)
-        test_sampler = RandomSampler(dataset, replacement=True, num_samples=args.n_test)
-        test_loader = DataLoader(dataset, sampler=test_sampler, batch_size=args.n_test, pin_memory=True)
-        test_trial, test_target = next(iter(test_loader))
-        test_trial, test_target = test_trial.to(args.device), test_target.to(args.device)
+            # -- loss
+            decision, target = data_process.reversed(decision, target)  # todo: take to loss_func.forward
+            loss = loss_func(decision, target, lengths, model.rnn.W.weight, dataset.periods)
 
-        for epoch in range(args.n_epochs):
-            idx = i_epoch * args.n_epochs + epoch + 1
-            model.train()
-            for i, (trial, target) in enumerate(train_loader):
+            # -- update weights
+            optim.zero_grad()
+            loss.backward()
+            optim.step()
 
-                # -- decision
-                trial, target = data_process(trial, target)  # todo: take to model.forward
-                decision = model(trial)
+        # -- log
+        if (epoch + 1) % 10 == 0:
+            model.eval()
+            loss_, acc = stats(model, loss_func, test_trial, test_target, args.res_dir, dataset.periods, epoch + 1)
+            print(f'Epoch: {epoch + 1}, Loss: {loss_:.6f}, accuracy: {acc:.6f}')
 
-                # -- loss
-                decision, target = data_process.reversed(decision, target)  # todo: take to loss_func.forward
-                loss = loss_func(decision, target, model.rnn.W.weight, dataset.periods)
-
-                # -- update weights
-                optim.zero_grad()
-                loss.backward()
-                optim.step()
-
-            # -- log
-            if (epoch + 1) % 10 == 0:
-                model.eval()
-                loss_, acc = stats(model, loss_func, test_trial, test_target, args.res_dir, dataset.periods, idx)
-                print(f'Epoch: {idx}, Loss: {loss_:.6f}, accuracy: {acc:.6f}')
-
-                # -- store stats
-                log([loss_], f'{args.res_dir}/loss.txt')
-                log([acc], f'{args.res_dir}/acc.txt')
-                if args.store_Whh:
-                    np.save(f'{args.res_dir}/hh_weights_{idx:05}.npy', model.rnn.W.weight.cpu().detach().numpy())
+            # -- store stats
+            log([loss_], f'{args.res_dir}/loss.txt')
+            log([acc], f'{args.res_dir}/acc.txt')
+            if args.store_Whh:
+                np.save(f'{args.res_dir}/hh_weights_{epoch + 1:05}.npy', model.rnn.W.weight.cpu().detach().numpy())
 
     # -- store the trained model
     torch.save(model.state_dict(), f'{args.res_dir}/model.pth')
