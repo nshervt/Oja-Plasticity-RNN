@@ -42,7 +42,11 @@ def get_quadrant(coord):
     return np.select(conditions, choices, default=4)
 
 
-def accuracy(pred, target, res_dir, file_name):
+def accuracy(pred, target, lengths, res_dir, file_name):
+
+    # -- get final saccade coordinates
+    pred = pred[torch.arange(len(lengths)), lengths - 1, :].cpu()
+    target = target[torch.arange(len(lengths)), lengths - 1, :].cpu()
 
     # -- compute accuracy
     pred_quad, target_quad = get_quadrant(pred), get_quadrant(target)
@@ -79,7 +83,7 @@ def stats(model, loss_func, trial, target, lengths, res_dir, periods, epoch=0):
 
         # -- compute stats
         loss = loss_func(decision, target, lengths, model.rnn.W.weight, periods)
-        acc = accuracy(decision[:, -1, :].cpu(), target[:, -1, :].cpu(), res_dir, f'pred_{epoch:05}')
+        acc = accuracy(decision, target, torch.tensor(lengths), res_dir, f'pred_{epoch:05}')
 
     return loss.item(), acc
 
