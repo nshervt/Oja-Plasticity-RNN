@@ -125,8 +125,8 @@ class MyLoss(nn.Module):
         loss = 0.
         for i in range(len(lengths)):
             loss += (self.loss_task(decision[i, :lengths[i], :], target[i, :lengths[i], :])
-                     + 2 * self.loss_task(decision[i, -periods[-1]['duration']:, :],
-                                          target[i, -periods[-1]['duration']:, :]))
+                     + 2 * self.loss_task(decision[i, lengths[i]-periods[-1]['duration']:lengths[i], :],
+                                          target[i, lengths[i]-periods[-1]['duration']:lengths[i], :]))
 
         # -- compute spatially regularized loss
         return loss + self.reg * (W_abs * self.dist_mat * C).norm(p=1)
