@@ -256,8 +256,9 @@ def main():
             if args.store_Whh:
                 np.save(f'{args.res_dir}/hh_weights_{epoch + 1:05}.npy', model.rnn.W.weight.cpu().detach().numpy())
 
-    # -- store the trained model
-    torch.save(model.state_dict(), f'{args.res_dir}/model.pth')
+        # -- store the trained model
+        if (epoch + 1) % 1000 == 0:
+            torch.save(model.state_dict(), f'{args.res_dir}/model.pth')
 
 
 if __name__ == '__main__':
