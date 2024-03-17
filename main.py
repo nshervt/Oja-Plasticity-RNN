@@ -122,11 +122,9 @@ class MyLoss(nn.Module):
         C = torch.matrix_exp(W_norm).fill_diagonal_(0.)
 
         # -- compute prediction loss
-        loss = 0.
-        for i in range(len(lengths)):
-            loss += (self.loss_task(decision[i, :lengths[i], :], target[i, :lengths[i], :])
-                     + 2 * self.loss_task(decision[i, lengths[i]-periods[-1]['duration']:lengths[i], :],
-                                          target[i, lengths[i]-periods[-1]['duration']:lengths[i], :]))
+        loss = sum(self.loss_task(decision[i, :l, :], target[i, :l, :]) + 2 * self.loss_task(
+            decision[i, l - periods[-1]['duration']:l, :], target[i, l - periods[-1]['duration']:l, :]) for i, l in
+                   enumerate(lengths)) / len(lengths)
 
         # -- compute spatially regularized loss
         return loss + self.reg * (W_abs * self.dist_mat * C).norm(p=1)
