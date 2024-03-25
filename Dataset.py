@@ -10,14 +10,15 @@ from torch.utils.data import Dataset
 
 
 class DMTSDataset(Dataset):
-    def __init__(self, fps=300, distract=False, t_distract=0.25, p_distract=0.5, p_distractor_a=0.5):
+    def __init__(self, fps=300, distract=False, t_distract=0.25, p_distract=0.5, p_distractor_a=0.5,
+                 post_process=False):
         """
             Initialize the DMTSDataset object.
 
         """
 
         # -- set object and screen size for observation
-        self.canvas_size = 80
+        self.canvas_size = 70
         image_size = int(np.ceil(0.3 * self.canvas_size))
         self.transform = transforms.Compose([transforms.ToTensor()])  # todo: consider transforms.Resize((dim, dim))
 
@@ -52,18 +53,30 @@ class DMTSDataset(Dataset):
                     for tests_, label in zip([[stimulus_, test_], [test_, stimulus_]], [[-0.5, 0.5], [0.5, -0.5]]):
                         test = self.generate_obs(tests_, ['upper left', 'lower right'], img_height=image_size)
 
-                        # -- distractor
-                        if distract and random.choices([True, False], weights=[p_distract, 1 - p_distract])[0]:
-                            distractor_ = random.choices(distractors, weights=[p_distractor_a, 1 - p_distractor_a])[0]
-                            distractor = self.generate_obs([distractor_], ['center'], img_height=image_size)
-                        else:
-                            distractor = None
+                        # -- set distractor
+                        if distract:
+                            for distractor_ in distractors:
+                                if post_process:
+                                    distractor = self.generate_obs([distractor_], ['center'], img_height=image_size)
+                                else:
+                                    if random.choices([True, False], weights=[p_distract, 1 - p_distract])[0]:
+                                        distractor_ = random.choices(distractors, weights=[p_distractor_a, 1 - p_distractor_a])[0]
+                                        distractor = self.generate_obs([distractor_], ['center'], img_height=image_size)
+                                    else:
+                                        distractor = None
 
-                        # -- generate trial
-                        observation, decision = self.generate_trial(stimulus, test, distractor, label)
+                                # -- generate trial
+                                observation, decision = self.generate_trial(stimulus, test, distractor, label)
 
-                        self.observation.append(observation)
-                        self.decision.append(decision)
+                                self.observation.append(observation)
+                                self.decision.append(decision)
+
+                                if not post_process:
+                                    break
+                        if post_process:
+                            break
+                    if post_process:
+                        break
 
     def compute_offset(self, width, height, sample_type):
 
