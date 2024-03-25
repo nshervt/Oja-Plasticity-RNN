@@ -4,6 +4,23 @@ import matplotlib.pyplot as plt
 
 from torch.nn import functional as F
 from contextlib import contextmanager
+from torch.nn.utils.rnn import pad_sequence
+
+
+def my_collate_fn(batch):
+
+    # -- sort batch based on input sequence length
+    trials, targets = [list(i) for i in zip(*batch)]
+    sorted_idx, sorted_trials = zip(*sorted(enumerate(trials), key=lambda x: x[1].size(0), reverse=True))
+
+    # -- fet lengths of each trial
+    input_lengths = [x.size(0) for x in list(sorted_trials)]  # todo: why do we need this? perhaps for loss?
+
+    # -- pad trials and targets to the maximum length
+    sorted_trials = pad_sequence(list(sorted_trials), batch_first=True)
+    sorted_targets = pad_sequence([targets[idx] for idx in sorted_idx], batch_first=True)
+
+    return sorted_trials, sorted_targets, input_lengths
 
 
 def log(data, filename):
@@ -25,7 +42,11 @@ def get_quadrant(coord):
     return np.select(conditions, choices, default=4)
 
 
-def accuracy(pred, target, res_dir, file_name):
+def accuracy(pred, target, lengths, res_dir, file_name):
+
+    # -- get final saccade coordinates
+    pred = pred[torch.arange(len(lengths)), lengths - 1, :].cpu()
+    target = target[torch.arange(len(lengths)), lengths - 1, :].cpu()
 
     # -- compute accuracy
     pred_quad, target_quad = get_quadrant(pred), get_quadrant(target)
@@ -55,14 +76,14 @@ def accuracy(pred, target, res_dir, file_name):
     return acc
 
 
-def stats(model, loss_func, trial, target, res_dir, periods, epoch=0):
+def stats(model, loss_func, trial, target, lengths, res_dir, periods, epoch=0):
     with torch.no_grad():
         # -- predict
         decision = model(trial)
 
         # -- compute stats
-        loss = loss_func(decision, target, model.rnn.W.weight, periods)
-        acc = accuracy(decision[:, -1, :].cpu(), target[:, -1, :].cpu(), res_dir, f'pred_{epoch:05}')
+        loss = loss_func(decision, target, lengths, model.rnn.W.weight, periods)
+        acc = accuracy(decision, target, torch.tensor(lengths), res_dir, f'pred_{epoch:05}')
 
     return loss.item(), acc
 
