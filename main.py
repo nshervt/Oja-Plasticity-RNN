@@ -212,7 +212,7 @@ def main():
     test_trial, test_target = test_trial.to(args.device), test_target.to(args.device)
 
     # -- model params
-    model = MyModel(input_size=180, hidden_size=args.hh_dim, alph=args.alph, hh_init='orth', 
+    model = MyModel(input_size=125, hidden_size=args.hh_dim, alph=args.alph, hh_init='orth',
                     rnn_activation=args.rnn_activation).to(args.device)
 
     # -- optimization params
