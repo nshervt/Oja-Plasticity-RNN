@@ -7,6 +7,20 @@ from contextlib import contextmanager
 from torch.nn.utils.rnn import pad_sequence
 
 
+def read_args_file(file_path):
+    args = {}
+    with open(file_path, 'r') as file:
+        for line in file:
+            key, value = line.strip().split(' : ')
+            args[key.strip()] = value.strip()
+
+    # -- set fps for older tests
+    try:
+        args['fps']
+    except KeyError:
+        args['fps'] = 2 * int(args['frame_coef'])
+
+    return args
 def my_collate_fn(batch):
 
     # -- sort batch based on input sequence length
