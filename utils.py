@@ -21,6 +21,23 @@ def read_args_file(file_path):
         args['fps'] = 2 * int(args['frame_coef'])
 
     return args
+
+
+def adjacency_matrix_to_tensor(G):
+    """
+    Convert the adjacency matrix of a graph to a PyTorch tensor.
+
+    Parameters:
+        G (nx.Graph): The graph.
+
+    Returns:
+        torch.Tensor: The adjacency matrix tensor.
+    """
+    adjacency_matrix = nx.adjacency_matrix(G).todense()
+
+    return torch.tensor(adjacency_matrix)
+
+
 def my_collate_fn(batch):
 
     # -- sort batch based on input sequence length
