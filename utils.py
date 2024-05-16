@@ -23,8 +23,8 @@ def my_collate_fn(batch):
     return sorted_trials, sorted_targets, input_lengths
 
 
-def log(data, filename):
-    with open(filename, 'a') as f:
+def log(data, filename, mode='a'):
+    with open(filename, mode) as f:
         np.savetxt(f, np.array(data), newline=' ', fmt='%0.6f')
         f.writelines('\n')
 
