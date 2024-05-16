@@ -29,6 +29,9 @@ def plot_PETH(res_dir, data, args):
         data_list, _, _ = preprocess(data[data_keys[i]], times=times, tstart=times[0], tend=times[-1],
                                      soft_normalize=0.5, subtract_cc_mean=False, pca=False)
 
+        # -- sort PETHs by the peak firing rate
+        mean_PETH = np.mean(np.stack(data_list), axis=0)
+
         # -- sort sample induced PETHs by the peak firing rate
         mean_PETH_dstr = np.mean(np.stack([data[idx_smpl_st:idx_dstr_st] for data in data_list]), axis=0)
         idx_peak_dstr = np.argmax(mean_PETH_dstr, axis=0)
@@ -99,7 +102,7 @@ def plot_PETH(res_dir, data, args):
         aspect_ratio = 0.28 * mean_PETH_dstr.shape[0] / mean_PETH_dstr.shape[1]
         plot_width = plot_height * aspect_ratio
         plt.figure(figsize=(plot_width, plot_height))
-        plt.plot(times, mean_PETH_dstr, lw=1.)
+        plt.plot(times, mean_PETH, lw=1.)
         plt.ylim([-0.8, 0.8])
         plt.xlim([times[0], times[-1]])
         plt.title(f"Average PETH evolution\n({int(t_delays[i] / 2 * 1000)}ms)", fontsize=10)
@@ -114,7 +117,7 @@ def plot_PETH(res_dir, data, args):
             plot trial-averaged activation time derivative
         """
         plt.figure(figsize=(plot_width, plot_height))
-        plt.plot(times[1:], (mean_PETH_dstr[1:] - mean_PETH_dstr[:-1]), lw=1.)
+        plt.plot(times[1:], (mean_PETH[1:] - mean_PETH[:-1]), lw=1.)
         plt.ylim([-0.03, 0.03])
         plt.xlim([times[0], times[-1]])
         plt.title(f"Time derivative\n of the average PETH evolution\n({int(t_delays[i] / 2 * 1000)}ms)", fontsize=10)
