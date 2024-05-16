@@ -58,7 +58,7 @@ def get_rotational_dynamics(res_dir, data, args):
             # -- fit ellipse
             if i == 0 and j == 1:
                 plt.title(f'eccentricity: {e:.4f}', fontsize=20, fontweight='bold')
-                log([e], f'{res_dir}/eccentricity.txt')
+                log([e], f'{res_dir}/eccentricity.txt', mode='w')
             else:
                 ax.set_title("jPCA Plane 1")
             ax.set_xlabel("jPC 1")
