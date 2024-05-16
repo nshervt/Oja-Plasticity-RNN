@@ -178,26 +178,27 @@ def accuracy(pred, target, lengths, res_dir, file_name):
     pred_quad, target_quad = get_quadrant(pred), get_quadrant(target)
     acc = np.equal(pred_quad, target_quad).sum().item() / len(pred)
 
-    # -- plot correct saccades
-    correct_indices = np.where(pred_quad == target_quad)[0]
-    plt.plot(pred[correct_indices, 0], pred[correct_indices, 1], 'go')
+    if file_name is not None:
+        # -- plot correct saccades
+        correct_indices = np.where(pred_quad == target_quad)[0]
+        plt.plot(pred[correct_indices, 0], pred[correct_indices, 1], 'go')
 
-    # -- plot incorrect saccades
-    incorrect_indices = np.where(pred_quad != target_quad)[0]
-    plt.plot(pred[incorrect_indices, 0], pred[incorrect_indices, 1], 'rx')
+        # -- plot incorrect saccades
+        incorrect_indices = np.where(pred_quad != target_quad)[0]
+        plt.plot(pred[incorrect_indices, 0], pred[incorrect_indices, 1], 'rx')
 
-    # -- plot settings
-    plt.plot(target[:, 0], target[:, 1], 'k^')
-    plt.axhline(y=0, color='lightgray', linestyle='--')
-    plt.axvline(x=0, color='lightgray', linestyle='--')
-    plt.title(f'Accuracy: {acc:.2f}')
-    plt.gca().set_aspect('equal')
-    plt.xlim([-1, 1])
-    plt.ylim([-1, 1])
+        # -- plot settings
+        plt.plot(target[:, 0], target[:, 1], 'k^')
+        plt.axhline(y=0, color='lightgray', linestyle='--')
+        plt.axvline(x=0, color='lightgray', linestyle='--')
+        plt.title(f'Accuracy: {acc:.2f}')
+        plt.gca().set_aspect('equal')
+        plt.xlim([-1, 1])
+        plt.ylim([-1, 1])
 
-    # -- store plot
-    plt.savefig(f'{res_dir}/{file_name}', bbox_inches='tight')
-    plt.close()
+        # -- store plot
+        plt.savefig(f'{res_dir}/{file_name}', bbox_inches='tight')
+        plt.close()
 
     return acc
 
