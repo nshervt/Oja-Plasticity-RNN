@@ -27,7 +27,7 @@ def plot_PETH(res_dir, data, args):
 
         # -- preprocess hidden states
         data_list, _, _ = preprocess(data[data_keys[i]], times=times, tstart=times[0], tend=times[-1],
-                                     soft_normalize=0.1, subtract_cc_mean=False, pca=False)
+                                     soft_normalize=0.5, subtract_cc_mean=False, pca=False)
 
         # -- sort sample induced PETHs by the peak firing rate
         mean_PETH_dstr = np.mean(np.stack([data[idx_smpl_st:idx_dstr_st] for data in data_list]), axis=0)
