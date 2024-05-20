@@ -32,7 +32,7 @@ def fit_ellipse(x, y):
     C = np.array(((0, 0, 2), (0, -1, 0), (2, 0, 0)), dtype=float)
     M = np.linalg.inv(C) @ M
     eigval, eigvec = np.linalg.eig(M)
-    con = 4 * eigvec[0]* eigvec[2] - eigvec[1]**2
+    con = 4 * eigvec[0] * eigvec[2] - eigvec[1]**2
     ak = eigvec[:, np.nonzero(con > 0)[0]]
     return np.concatenate((ak, T @ ak)).ravel()
 
@@ -155,62 +155,33 @@ def log(data, filename, mode='a'):
         f.writelines('\n')
 
 
-def get_quadrant(coord):
-    x, y = coord[:, 0], coord[:, 1]
-    conditions = [
-        (np.abs(x) > 1) | (np.abs(y) > 1),
-        (x >= 0) & (y >= 0),
-        (x < 0) & (y >= 0),
-        (x < 0) & (y < 0)
-    ]
-    choices = [5, 1, 2, 3]
+def accuracy(logits, label):
+    """
+        Compute accuracy.
 
-    return np.select(conditions, choices, default=4)
+    The function computes the accuracy of the predicted logits compared to the
+    ground truth labels.
 
+    :param logits: (torch.Tensor) predicted logits,
+    :param label: (torch.Tensor) ground truth labels,
+    :return: accuracy of the predicted logits.
+    """
+    # -- obtain predicted class labels
+    pred = F.softmax(logits, dim=1).argmax(dim=1)
 
-def accuracy(pred, target, lengths, res_dir, file_name):
-
-    # -- get final saccade coordinates
-    pred = pred[torch.arange(len(lengths)), lengths - 1, :].cpu()
-    target = target[torch.arange(len(lengths)), lengths - 1, :].cpu()
-
-    # -- compute accuracy
-    pred_quad, target_quad = get_quadrant(pred), get_quadrant(target)
-    acc = np.equal(pred_quad, target_quad).sum().item() / len(pred)
-
-    if file_name is not None:
-        # -- plot correct saccades
-        correct_indices = np.where(pred_quad == target_quad)[0]
-        plt.plot(pred[correct_indices, 0], pred[correct_indices, 1], 'go')
-
-        # -- plot incorrect saccades
-        incorrect_indices = np.where(pred_quad != target_quad)[0]
-        plt.plot(pred[incorrect_indices, 0], pred[incorrect_indices, 1], 'rx')
-
-        # -- plot settings
-        plt.plot(target[:, 0], target[:, 1], 'k^')
-        plt.axhline(y=0, color='lightgray', linestyle='--')
-        plt.axvline(x=0, color='lightgray', linestyle='--')
-        plt.title(f'Accuracy: {acc:.2f}')
-        plt.gca().set_aspect('equal')
-        plt.xlim([-1, 1])
-        plt.ylim([-1, 1])
-
-        # -- store plot
-        plt.savefig(f'{res_dir}/{file_name}', bbox_inches='tight')
-        plt.close()
-
-    return acc
+    return torch.eq(pred, label).sum().item() / len(label)
 
 
-def stats(model, loss_func, trial, target, lengths, res_dir, periods, epoch=0):
+def stats(model, loss_func, sequence, target):
     with torch.no_grad():
         # -- predict
-        decision = model(trial)
+        decision = model(sequence)
 
         # -- compute stats
-        loss = loss_func(decision, target, lengths, model.rnn.W.weight, periods)
-        acc = accuracy(decision, target, torch.tensor(lengths), res_dir, f'pred_{epoch:05}')
+        loss = loss_func(decision, target)
+
+        # -- compute accuracy
+        acc = accuracy(decision, target)
 
     return loss.item(), acc
 
