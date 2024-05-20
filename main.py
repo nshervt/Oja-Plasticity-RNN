@@ -64,6 +64,7 @@ def parse_args():
     parser.add_argument('--n_batch', type=int, default=12, help='.')
     parser.add_argument('--n_epochs', type=int, default=1, help='.')
     parser.add_argument('--n_test', type=int, default=100, help='.')
+    parser.add_argument('--n_train', type=int, default=10000, help='.')
 
     # -- processor params
     parser.add_argument('--gpu_mode', type=int, default=1, help='.')
@@ -177,7 +178,7 @@ def main():
             if (epoch + 1) % 500 == 0:
                 torch.save(model.state_dict(), f'{args.res_dir}/model.pth')
 
-            if i > 10000:
+            if i > args.n_train:
                 break
 
 
