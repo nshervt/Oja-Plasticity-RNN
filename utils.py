@@ -8,6 +8,22 @@ from contextlib import contextmanager
 from torch.nn.utils.rnn import pad_sequence
 
 
+def henrici_index(w, res_dir):
+
+    w = w.cpu().detach().numpy()
+
+    # -- compute the Frobenius norm of W
+    frobenius_norm = np.linalg.norm(w, 'fro')
+
+    # Compute the eigenvalues of W
+    eigenvalues = np.linalg.eigvals(w)
+
+    # Compute the Henrici index
+    henrici_index = np.sqrt(frobenius_norm ** 2 - np.sum(np.abs(eigenvalues) ** 2))
+
+    log([henrici_index], f'{res_dir}/henrici.txt')
+
+
 def fit_ellipse(x, y):
     """
     # from https://scipython.com/blog/direct-linear-least-squares-fitting-of-an-ellipse/
@@ -172,16 +188,48 @@ def accuracy(logits, label):
     return torch.eq(pred, label).sum().item() / len(label)
 
 
-def stats(model, loss_func, sequence, target):
+def orthonormality_error(w, res_dir):
+    """
+    Measure the orthonormality error ||ww^T-I|| for the weight matrices of all layers.
+    """
+    orth_err = (torch.matmul(w, w.T) - torch.eye(w.shape[0], device=w.device)).norm()
+    log([orth_err.cpu().detach().numpy()], f'{res_dir}/orth_err.txt')
+
+
+def oja_error(h_t, w, res_dir):
+    """
+    Measure deviation from the stable solution of the Oja's rule.
+    """
+    # -- per layer error
+    err = [((torch.matmul(h_pre, w.T) - torch.matmul(torch.matmul(h_post, w.T), w)).norm(dim=1) ** 2).mean()
+         for h_pre, h_post in zip(h_t[:, :-1, :], h_t[:, 1:, :])]
+    log([e.cpu().detach().numpy() for e in err], f'{res_dir}/oja_err.txt')
+
+    # -- start to end error
+    err = [((torch.matmul(h_t[:, 0, :], w.T) -
+             torch.matmul(torch.matmul(h_t[:, -1, :], w.T), w)).norm(dim=1) ** 2).mean()]
+    log([e.cpu().detach().numpy() for e in err], f'{res_dir}/oja_err_start2end.txt')
+
+
+def stats(model, loss_func, sequence, target, res_dir):
     with torch.no_grad():
         # -- predict
-        decision = model(sequence)
+        prediction, hidden = model(sequence, return_hidden=True)
 
         # -- compute stats
-        loss = loss_func(decision, target)
+        loss = loss_func(prediction, target)
 
         # -- compute accuracy
-        acc = accuracy(decision, target)
+        acc = accuracy(prediction, target)
+
+        # - compute henrici index
+        henrici_index(model.rnn1.weight_hh_l0, res_dir)
+
+        # -- calculate orthonormality error
+        orthonormality_error(model.rnn1.weight_hh_l0, res_dir)
+
+        # -- calculate Oja's error
+        oja_error(hidden, model.rnn1.weight_hh_l0, res_dir)
 
     return loss.item(), acc
 

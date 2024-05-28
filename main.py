@@ -166,7 +166,7 @@ def main():
 
             # -- evaluate
             model.eval()
-            loss_, acc = stats(model, loss_func, test_sequence, test_target)
+            loss_, acc = stats(model, loss_func, test_sequence, test_target, args.res_dir)
             print(f'Epoch: {i + 1}, Loss: {loss_:.6f}, accuracy: {acc:.6f}')
 
             # -- store stats
