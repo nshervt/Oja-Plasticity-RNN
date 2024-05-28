@@ -155,13 +155,14 @@ def main():
             # -- update weights
             optim.zero_grad()
             loss.backward()
-            optim.step()
 
             # -- implement Oja's term
             if args.reg > 0:
                 model.rnn1.weight_hh_l0.data += args.reg * (torch.matmul(hidden[:, -1, :].T, hidden[:, 0, :]) -
                                             torch.matmul(torch.matmul(hidden[:, -1, :].T, hidden[:, -1, :]),
                                             model.rnn1.weight_hh_l0.data))
+
+            optim.step()
 
             # -- evaluate
             model.eval()
