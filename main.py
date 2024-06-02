@@ -149,7 +149,7 @@ def main():
         loss_func = torch.nn.CrossEntropyLoss()
 
     # -- model params
-    model = MyModel(input_dim=784, hidden_size=args.hh_dim, output_dim=10).to(args.device)
+    model = MyModel(input_dim=test_sequence.size(2), hidden_size=args.hh_dim, output_dim=10).to(args.device)
 
     # -- optimization params
     optim = torch.optim.Adam(model.parameters(), lr=args.lr)
