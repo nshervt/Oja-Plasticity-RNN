@@ -9,6 +9,29 @@ from torchvision import transforms
 from torch.utils.data import Dataset
 
 
+class AdditionDataset(Dataset):
+    """
+        Generate data for addition task.
+    """
+    def __init__(self, N, T, device):
+
+        # -- construct masking signal
+        mask_signal = []
+        for i in range(2):
+            mask_signal.append(F.one_hot(torch.randint(low=0, high=T // 2, size=(N,), device=device), num_classes=T // 2))
+        mask_signal = torch.cat(mask_signal, dim=1)
+
+        # -- concatenate random and mask signals and compute target
+        self.x = torch.stack((torch.rand(N, T, device=device), mask_signal), dim=2)
+        self.y = torch.einsum('nt,nt->n', self.x[:, :, 0], self.x[:, :, 1])
+
+    def __len__(self):
+        return len(self.x)
+
+    def __getitem__(self, idx):
+        return self.x[idx], self.y[idx]
+
+
 class MultItemSeqDataset(Dataset):
     def __init__(self, fps=300):
         """

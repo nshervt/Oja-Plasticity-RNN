@@ -9,7 +9,7 @@ from random import randrange
 from torch.utils.data import DataLoader, RandomSampler, Subset
 
 from utils import stats, log, accuracy, my_collate_fn
-from Dataset import DMTSDataset, DataProcess
+from Dataset import DMTSDataset, DataProcess, AdditionDataset
 
 from torchvision import datasets, transforms
 
@@ -65,6 +65,7 @@ def parse_args():
     parser.add_argument('--n_epochs', type=int, default=1, help='.')
     parser.add_argument('--n_test', type=int, default=100, help='.')
     parser.add_argument('--n_train', type=int, default=10000, help='.')
+    parser.add_argument('--task', type=str, default='mnist', help='.')
 
     # -- processor params
     parser.add_argument('--gpu_mode', type=int, default=1, help='.')
@@ -116,21 +117,42 @@ def main():
     data_process = DataProcess(args.n_seq, args.batch_size, device=args.device)
 
     # -- load data
-    train_dataset = datasets.MNIST('./data/MNIST', train=True, transform=transforms.ToTensor(), download=False)
-    test_dataset = datasets.MNIST('./data/MNIST', train=False, transform=transforms.ToTensor(), download=False)
-    train_loader = DataLoader(dataset=train_dataset, batch_size=args.batch_size, shuffle=True, drop_last=True)
-    test_loader = DataLoader(dataset=test_dataset, batch_size=args.n_test, shuffle=True)  # todo: use n_test in the paper
-    test_sequence, test_target = next(iter(test_loader))
-    test_sequence, test_target = test_sequence.to(args.device), test_target.to(args.device)
-    test_sequence = test_sequence.reshape(-1, 1, 28 * 28).expand(-1, args.T, -1).clone()
-    test_sequence[:, args.T0:, :] = 0
+    if args.task == 'mnist':
+        train_dataset = datasets.MNIST('./data/MNIST', train=True, transform=transforms.ToTensor(), download=False)
+        test_dataset = datasets.MNIST('./data/MNIST', train=False, transform=transforms.ToTensor(), download=False)
+        train_loader = DataLoader(dataset=train_dataset, batch_size=args.batch_size, shuffle=True, drop_last=True)
+        test_loader = DataLoader(dataset=test_dataset, batch_size=args.n_test, shuffle=True)  # todo: use n_test in the paper
+        test_sequence, test_target = next(iter(test_loader))
+        test_sequence, test_target = test_sequence.to(args.device), test_target.to(args.device)
+        test_sequence = test_sequence.reshape(-1, 1, 28 * 28).expand(-1, args.T, -1).clone()
+        test_sequence[:, args.T0:, :] = 0
+        loss_func = nn.CrossEntropyLoss()
+    if args.task == 'adding':
+        train_dataset = AdditionDataset(N=args.n_train, T=args.T, device=args.device)
+        test_dataset = AdditionDataset(N=args.n_test, T=args.T, device=args.device)
+        train_loader = DataLoader(train_dataset, batch_size=args.batch_size, shuffle=True, drop_last=True)
+        test_loader = DataLoader(test_dataset, batch_size=args.n_test, shuffle=True)
+        test_sequence, test_target = next(iter(test_loader))
+        test_sequence, test_target = test_sequence.to(args.device), test_target.to(args.device)
+        loss_func = torch.nn.MSELoss()
+        # print('Baseline loss is: {:.6f}'.format(
+        #     loss_func(torch.ones(self.Test_dataset[:][1].shape), self.Test_dataset[:][1])))
+    elif args.task == 'seqMNIST':
+        train_dataset = datasets.MNIST('./data/MNIST', train=True, transform=transforms.ToTensor(), download=False)
+        test_dataset = datasets.MNIST('./data/MNIST', train=False, transform=transforms.ToTensor(), download=False)
+        train_loader = DataLoader(dataset=train_dataset, batch_size=args.batch_size, shuffle=True, drop_last=True)
+        test_loader = DataLoader(dataset=test_dataset, batch_size=args.n_test,
+                                 shuffle=True)  # todo: use n_test in the paper
+        test_sequence, test_target = next(iter(test_loader))
+        test_sequence, test_target = test_sequence.to(args.device), test_target.to(args.device)
+        test_sequence = test_sequence.reshape(-1, 28 * 28, 1)
+        loss_func = torch.nn.CrossEntropyLoss()
 
     # -- model params
     model = MyModel(input_dim=784, hidden_size=args.hh_dim, output_dim=10).to(args.device)
 
     # -- optimization params
     optim = torch.optim.Adam(model.parameters(), lr=args.lr)
-    loss_func = nn.CrossEntropyLoss()
 
     # -- store hidden weight connectivity
     if args.store_Whh:
@@ -143,8 +165,11 @@ def main():
 
             # -- preprocess data
             target = target.to(args.device)
-            sequence = sequence.reshape(-1, 1, 28 * 28).expand(-1, args.T, -1).to(args.device)
-            sequence[:, args.T0:, :] = 0
+            if args.task == 'mnist':
+               sequence = sequence.reshape(-1, 1, 28 * 28).expand(-1, args.T, -1).to(args.device)
+               sequence[:, args.T0:, :] = 0
+            elif args.task == 'seqMNIST':
+                sequence = sequence.reshape(-1, 28 * 28, 1).to(args.device)
 
             # -- decision  # fixme: alternate title here
             prediction, hidden = model(sequence, return_hidden=True)
