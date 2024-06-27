@@ -5,7 +5,7 @@ import numpy as np
 import torch.nn.functional as F
 
 from PIL import Image
-from torchvision import transforms
+from torchvision import transforms, datasets
 from torch.utils.data import Dataset
 
 
@@ -24,6 +24,31 @@ class AdditionDataset(Dataset):
         # -- concatenate random and mask signals and compute target
         self.x = torch.stack((torch.rand(N, T, device=device), mask_signal), dim=2)
         self.y = torch.einsum('nt,nt->n', self.x[:, :, 0], self.x[:, :, 1])
+
+    def __len__(self):
+        return len(self.x)
+
+    def __getitem__(self, idx):
+        return self.x[idx], self.y[idx]
+
+
+class CopyingDataset(Dataset):
+    """
+        Generate data for copying task.
+    """
+    def __init__(self, N, T, device):
+
+        # -- input signal
+        self.x = torch.zeros(N, T + 20, device=device).long()
+        self.x[:, :10] = torch.randint(low=1, high=9, size=(N, 10), device=device)
+        self.x[:, -11] = 9
+
+        # -- target signal
+        self.y = torch.zeros(N, T + 20, device=device).long()
+        self.y[:, -10:] = self.x[:, :10]
+
+        # -- input to one-hot
+        self.x = F.one_hot(self.x, num_classes=10).float()  # fixme: is it ok to pass one-hot as float (1., 0.)?
 
     def __len__(self):
         return len(self.x)

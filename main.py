@@ -9,7 +9,7 @@ from random import randrange
 from torch.utils.data import DataLoader, RandomSampler, Subset
 
 from utils import stats, log, accuracy, my_collate_fn
-from Dataset import DMTSDataset, DataProcess, AdditionDataset
+from Dataset import DMTSDataset, DataProcess, AdditionDataset, CopyingDataset
 
 from torchvision import datasets, transforms
 
@@ -55,7 +55,7 @@ def parse_args():
 
     # -- data params
     parser.add_argument('--n_seq', type=int, default=1, help='.')
-    parser.add_argument('--T', type=int, default=10, help='Sequence length.')
+    parser.add_argument('--T', type=int, default=20, help='Sequence length.')  # fixme : change to seq_length
     parser.add_argument('--T0', type=int, default=5, help='Delay onset.')
     parser.add_argument('--fps', type=int, default=300, help='.')
 
@@ -127,6 +127,7 @@ def main():
         test_sequence = test_sequence.reshape(-1, 1, 28 * 28).expand(-1, args.T, -1).clone()
         test_sequence[:, args.T0:, :] = 0
         loss_func = nn.CrossEntropyLoss()
+        output_dim = 10
     if args.task == 'adding':
         train_dataset = AdditionDataset(N=args.n_train, T=args.T, device=args.device)
         test_dataset = AdditionDataset(N=args.n_test, T=args.T, device=args.device)
@@ -135,6 +136,7 @@ def main():
         test_sequence, test_target = next(iter(test_loader))
         test_sequence, test_target = test_sequence.to(args.device), test_target.to(args.device)
         loss_func = torch.nn.MSELoss()
+        output_dim = 1
         # print('Baseline loss is: {:.6f}'.format(
         #     loss_func(torch.ones(self.Test_dataset[:][1].shape), self.Test_dataset[:][1])))
     elif args.task == 'seqMNIST':
@@ -147,9 +149,22 @@ def main():
         test_sequence, test_target = test_sequence.to(args.device), test_target.to(args.device)
         test_sequence = test_sequence.reshape(-1, 28 * 28, 1)
         loss_func = torch.nn.CrossEntropyLoss()
+        output_dim = 10
+    elif args.task == 'copying':
+
+        # fixme: still needs some revision of categories and loss (8 class?)
+        train_dataset = CopyingDataset(N=args.n_train, T=args.T, device=args.device)
+        test_dataset = CopyingDataset(N=args.n_test, T=args.T, device=args.device)
+        train_loader = DataLoader(train_dataset, batch_size=args.batch_size, shuffle=True)
+        test_loader = DataLoader(dataset=test_dataset, batch_size=args.n_test,
+                                 shuffle=True)  # todo: use n_test in the paper
+        test_sequence, test_target = next(iter(test_loader))
+        test_sequence, test_target = test_sequence.to(args.device), test_target.to(args.device)
+
+        loss_func = torch.nn.CrossEntropyLoss()
 
     # -- model params
-    model = MyModel(input_dim=test_sequence.size(2), hidden_size=args.hh_dim, output_dim=10).to(args.device)
+    model = MyModel(input_dim=test_sequence.size(2), hidden_size=args.hh_dim, output_dim=output_dim).to(args.device)
 
     # -- optimization params
     optim = torch.optim.Adam(model.parameters(), lr=args.lr)
