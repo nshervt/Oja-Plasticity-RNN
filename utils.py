@@ -8,22 +8,6 @@ from contextlib import contextmanager
 from torch.nn.utils.rnn import pad_sequence
 
 
-def henrici_index(w, res_dir):
-
-    w = w.cpu().detach().numpy()
-
-    # -- compute the Frobenius norm of W
-    frobenius_norm = np.linalg.norm(w, 'fro')
-
-    # Compute the eigenvalues of W
-    eigenvalues = np.linalg.eigvals(w)
-
-    # Compute the Henrici index
-    henrici_index = np.sqrt(frobenius_norm ** 2 - np.sum(np.abs(eigenvalues) ** 2))
-
-    log([henrici_index], f'{res_dir}/henrici.txt')
-
-
 def fit_ellipse(x, y):
     """
     # from https://scipython.com/blog/direct-linear-least-squares-fitting-of-an-ellipse/
@@ -221,9 +205,6 @@ def stats(model, loss_func, sequence, target, res_dir):
 
         # -- compute accuracy
         acc = accuracy(prediction, target)
-
-        # - compute henrici index
-        henrici_index(model.rnn1.weight_hh_l0, res_dir)
 
         # -- calculate orthonormality error
         orthonormality_error(model.rnn1.weight_hh_l0, res_dir)
