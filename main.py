@@ -54,13 +54,13 @@ class MyRNN(nn.Module):
 
 
 class MyModel(nn.Module):
-    def __init__(self, input_dim, hidden_size, output_dim):
+    def __init__(self, input_dim, hidden_size, output_dim, rnn_activation):
         super(MyModel, self).__init__()
         self.hidden_size = hidden_size
 
         # -- recurrent layer
         # self.rnn1 = nn.RNN(input_dim, hidden_size, batch_first=True)
-        self.rnn1 = MyRNN(1., input_dim, hidden_size, activation='tanh')  # todo: try relu as well.
+        self.rnn1 = MyRNN(1., input_dim, hidden_size, activation=rnn_activation)  # todo: try relu as well.
 
         # -- output layer params
         self.fc1 = nn.Linear(hidden_size, output_dim)
@@ -200,7 +200,8 @@ def main():
         loss_func = torch.nn.CrossEntropyLoss()
 
     # -- model params
-    model = MyModel(input_dim=test_sequence.size(2), hidden_size=args.hh_dim, output_dim=output_dim).to(args.device)
+    model = MyModel(input_dim=test_sequence.size(2), hidden_size=args.hh_dim, output_dim=output_dim,
+                    rnn_activation=args.rnn_activation).to(args.device)
 
     # -- optimization params
     optim = torch.optim.Adam(model.parameters(), lr=args.lr)
