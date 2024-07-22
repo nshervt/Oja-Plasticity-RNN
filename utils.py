@@ -206,11 +206,11 @@ def stats(model, loss_func, sequence, target, res_dir):
         # -- compute accuracy
         acc = accuracy(prediction, target)
 
-        # -- calculate orthonormality error
-        orthonormality_error(model.rnn1.weight_hh_l0, res_dir)
-
-        # -- calculate Oja's error
-        oja_error(hidden, model.rnn1.weight_hh_l0, res_dir)
+        # # -- calculate orthonormality error
+        # orthonormality_error(model.rnn1.W, res_dir)
+        #
+        # # -- calculate Oja's error
+        # oja_error(hidden, model.rnn1.W, res_dir)
 
     return loss.item(), acc
 

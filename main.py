@@ -14,13 +14,53 @@ from Dataset import DMTSDataset, DataProcess, AdditionDataset, CopyingDataset
 from torchvision import datasets, transforms
 
 
+class MyRNN(nn.Module):
+    def __init__(self, alph, input_size, hidden_size, activation='tanh'):
+        super(MyRNN, self).__init__()
+
+        # -- recurrent layer
+        self.alph = alph
+        self.alph_1 = 1. - alph
+        self.hidden_size = hidden_size
+        self.U = nn.Linear(input_size, hidden_size, bias=False)
+        self.W = nn.Linear(hidden_size, hidden_size, bias=False)
+        if activation == 'relu':
+            self.g = nn.ReLU()
+        elif activation == 'tanh':
+            self.g = nn.Tanh()
+
+    def recurrence(self, inp, hidden):
+        """
+            Recurrence function
+        """
+        # -- pre-activations
+        pre_activation = self.W(self.g(hidden)) + inp
+
+        # -- eligibility trace
+        return self.alph_1 * hidden + self.alph * pre_activation
+
+    def forward(self, x, hidden=None):
+        if hidden is None:
+            # -- set h_0
+            hidden = torch.zeros(x.size(0), self.hidden_size, device=x.device)
+
+        x = self.U(x)
+        output = []
+        for i in range(x.size(1)):
+            hidden = self.recurrence(x[:, i, :], hidden)
+            output.append(hidden)
+
+        return torch.stack(output, 1)
+
+
 class MyModel(nn.Module):
     def __init__(self, input_dim, hidden_size, output_dim):
         super(MyModel, self).__init__()
         self.hidden_size = hidden_size
 
         # -- recurrent layer
-        self.rnn1 = nn.RNN(input_dim, hidden_size, batch_first=True)
+        # self.rnn1 = nn.RNN(input_dim, hidden_size, batch_first=True)
+        self.rnn1 = MyRNN(1., input_dim, hidden_size, activation='tanh')  # todo: try relu as well.
 
         # -- output layer params
         self.fc1 = nn.Linear(hidden_size, output_dim)
@@ -28,11 +68,7 @@ class MyModel(nn.Module):
     def forward(self, x, hidden=None, return_hidden=False):
 
         # -- recurrent layer
-        if hidden is None:
-            # -- set h_0
-            hidden = torch.zeros(1, x.size(0), self.hidden_size, device=x.device)
-
-        x, _ = self.rnn1(x, hidden)
+        x = self.rnn1(x, hidden=hidden)
 
         # -- output layer
         if return_hidden:
@@ -72,7 +108,7 @@ def parse_args():
     parser.add_argument('--seed', type=int, default=0, help='.')
 
     # -- optimizer params
-    parser.add_argument('--reg', type=float, default=0.1, help='.')
+    parser.add_argument('--reg', type=float, default=0.001, help='.')
     parser.add_argument('--lr', type=float, default=0.3, help='.')
 
     # -- log params
@@ -198,9 +234,12 @@ def main():
 
             # -- implement Oja's term
             if args.reg > 0:
-                model.rnn1.weight_hh_l0.data += args.reg * (torch.matmul(hidden[:, -1, :].T, hidden[:, 0, :]) -
-                                            torch.matmul(torch.matmul(hidden[:, -1, :].T, hidden[:, -1, :]),
-                                            model.rnn1.weight_hh_l0.data))
+
+                for j in range(hidden.size(1) - 1):
+                    y = torch.matmul(model.rnn1.g(hidden[:, j, :]), model.rnn1.W.weight)
+                    model.rnn1.W.weight.data += args.reg * (torch.matmul(y.T, hidden[:, j, :]) -
+                                                torch.matmul(torch.matmul(y.T, y), model.rnn1.W.weight.data))
+                    # todo: also try y = hidden[:, i+1, :]
 
             optim.step()
 
@@ -213,7 +252,7 @@ def main():
             log([loss_], f'{args.res_dir}/loss.txt')
             log([acc], f'{args.res_dir}/acc.txt')
             if args.store_Whh:
-                np.save(f'{args.res_dir}/hh_weights_{epoch + 1:05}.npy', model.rnn.W.weight.cpu().detach().numpy())
+                np.save(f'{args.res_dir}/hh_weights_{epoch + 1:05}.npy', model.rnn1.W.weight.cpu().detach().numpy())
 
             # -- store the trained model
             if (epoch + 1) % 500 == 0:
