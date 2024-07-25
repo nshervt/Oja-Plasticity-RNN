@@ -72,9 +72,9 @@ class MyModel(nn.Module):
 
         # -- output layer
         if return_hidden:
-            return self.fc1(x[:, -1, :]), x
+            return self.fc1(self.rnn1.g(x[:, -1, :])), x
         else:
-            return self.fc1(x[:, -1, :])
+            return self.fc1(self.rnn1.g(x[:, -1, :]))
 
 
 def parse_args():
