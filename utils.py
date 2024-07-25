@@ -195,7 +195,7 @@ def oja_error(h_t, w, res_dir):
     log([e.cpu().detach().numpy() for e in err], f'{res_dir}/oja_err_start2end.txt')
 
 
-def stats(model, loss_func, sequence, target, res_dir):
+def stats(model, loss_func, sequence, target, res_dir, hidden_stats=False):
     with torch.no_grad():
         # -- predict
         prediction, hidden = model(sequence, return_hidden=True)
@@ -211,6 +211,25 @@ def stats(model, loss_func, sequence, target, res_dir):
         #
         # # -- calculate Oja's error
         # oja_error(hidden, model.rnn1.W, res_dir)
+
+        if hidden_stats:
+            # -- compute norm of hidden states ||h_t||
+            log(list(torch.norm(hidden, dim=2).mean(dim=0).cpu().numpy()),
+                f'{res_dir}/hidden_norms_pre_activation.txt')
+
+            # -- compute the L2 distance between hidden states and the final hidden state
+            h_dist = hidden - hidden[:, -1, :].unsqueeze(1)
+            log(list(torch.norm(h_dist, dim=2).mean(dim=0).cpu().numpy())[:-1],
+                f'{res_dir}/hidden_dist_norms_pre_activation.txt')
+
+            # -- compute norm of hidden states ||h_t||
+            log(list(torch.norm(model.rnn1.g(hidden), dim=2).mean(dim=0).cpu().numpy()),
+                f'{res_dir}/hidden_norms.txt')
+
+            # -- compute the L2 distance between hidden states and the final hidden state
+            h_dist = model.rnn1.g(hidden) - model.rnn1.g(hidden)[:, -1, :].unsqueeze(1)
+            log(list(torch.norm(h_dist, dim=2).mean(dim=0).cpu().numpy())[:-1],
+                f'{res_dir}/hidden_dist_norms.txt')
 
     return loss.item(), acc
 

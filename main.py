@@ -115,6 +115,7 @@ def parse_args():
     # -- log params
     parser.add_argument('--test_name', type=str, default='./test_mnist', help='.')
     parser.add_argument('--store_Whh', type=int, default=0, help='.')
+    parser.add_argument('--hidden_stats', type=int, default=0, help='.')
 
     args = parser.parse_args()
 
@@ -137,6 +138,7 @@ def parse_args():
         for item in vars(args).items():
             fp.write("{} : {}\n".format(item[0], item[1]))
     args.store_Whh = bool(args.store_Whh)
+    args.hidden_stats = bool(args.hidden_stats)
 
     return args
 
@@ -253,7 +255,7 @@ def main():
 
             # -- evaluate
             model.eval()
-            loss_, acc = stats(model, loss_func, test_sequence, test_target, args.res_dir)
+            loss_, acc = stats(model, loss_func, test_sequence, test_target, args.res_dir, args.hidden_stats)
             print(f'Epoch: {i + 1}, Loss: {loss_:.6f}, accuracy: {acc:.6f}')
 
             # -- store stats
