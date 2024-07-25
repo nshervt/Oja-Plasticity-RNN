@@ -102,6 +102,7 @@ def parse_args():
     parser.add_argument('--n_test', type=int, default=100, help='.')
     parser.add_argument('--n_train', type=int, default=10000, help='.')
     parser.add_argument('--task', type=str, default='mnist', help='.')
+    parser.add_argument('--oja_mode', type=int, default=1, help='.')
 
     # -- processor params
     parser.add_argument('--gpu_mode', type=int, default=1, help='.')
@@ -237,10 +238,16 @@ def main():
             if args.reg > 0:
 
                 for j in range(hidden.size(1) - 1):
-                    y = torch.matmul(model.rnn1.g(hidden[:, j, :]), model.rnn1.W.weight)
-                    model.rnn1.W.weight.data += args.reg * (torch.matmul(y.T, hidden[:, j, :]) -
-                                                torch.matmul(torch.matmul(y.T, y), model.rnn1.W.weight.data))
-                    # todo: also try y = hidden[:, i+1, :]
+                    if args.oja_mode == 1:
+                        # -- y = torch.matmul(model.rnn1.g(hidden[:, j, :]), model.rnn1.W.weight)
+                        y = torch.matmul(model.rnn1.g(hidden[:, j, :]), model.rnn1.W.weight)
+                        model.rnn1.W.weight.data += args.reg * (torch.matmul(y.T, hidden[:, j, :]) -
+                                                    torch.matmul(torch.matmul(y.T, y), model.rnn1.W.weight.data))
+                    elif args.oja_mode == 2:
+                        # -- y = hidden[:, j+1, :]
+                        model.rnn1.W.weight.data += args.reg * (torch.matmul(hidden[:, j+1, :].T, hidden[:, j, :]) -
+                                                    torch.matmul(torch.matmul(hidden[:, j+1, :].T, hidden[:, j+1, :]),
+                                                                 model.rnn1.W.weight.data))
 
             optim.step()
 
@@ -256,10 +263,8 @@ def main():
                 np.save(f'{args.res_dir}/hh_weights_{epoch + 1:05}.npy', model.rnn1.W.weight.cpu().detach().numpy())
 
             # -- store the trained model
-            if (epoch + 1) % 500 == 0:
-                torch.save(model.state_dict(), f'{args.res_dir}/model.pth')
-
             if i > args.n_train:
+                torch.save(model.state_dict(), f'{args.res_dir}/model.pth')
                 break
 
 
