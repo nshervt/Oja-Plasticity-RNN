@@ -113,6 +113,7 @@ def parse_args():
     parser.add_argument('--lr', type=float, default=0.3, help='.')
 
     # -- log params
+    parser.add_argument('--res', type=str, default='results', help='Result directory.')
     parser.add_argument('--test_name', type=str, default='./test_mnist', help='.')
     parser.add_argument('--store_Whh', type=int, default=0, help='.')
     parser.add_argument('--hidden_stats', type=int, default=0, help='.')
