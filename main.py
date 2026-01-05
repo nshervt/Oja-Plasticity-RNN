@@ -120,11 +120,11 @@ def parse_args():
 
     args = parser.parse_args()
 
-    # -- create results directory  # todo: take to check_args function
-    args.res_dir = f'./results/{args.test_name}/' \
-                   f'{datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")}_{str(randrange(40))}'
-    if not os.path.exists(args.res_dir):
-        os.makedirs(args.res_dir)
+    # -- storage settings
+    s_dir = os.getcwd()
+    args.res_dir = os.path.join(s_dir, args.res, args.test_name,
+                                datetime.datetime.now().strftime('%Y-%m-%d_%H-%M-%S_') + str(randrange(40)))
+    os.makedirs(args.res_dir)
 
     # -- processor settings
     if bool(args.gpu_mode) and torch.backends.mps.is_available():
