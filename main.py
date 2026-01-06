@@ -212,7 +212,7 @@ def main():
 
     # -- store hidden weight connectivity
     if args.store_Whh:
-        np.save(f'{args.res_dir}/hh_weights_00000.npy', model.rnn.weight_hh_l0.cpu().detach().numpy())
+        np.save(f'{args.res_dir}/hh_weights_00000.npy', model.rnn1.W.weight.cpu().detach().numpy())
 
     # -- train
     for epoch in range(args.n_epochs):
