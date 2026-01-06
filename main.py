@@ -262,8 +262,8 @@ def main():
             # -- store stats
             log([loss_], f'{args.res_dir}/loss.txt')
             log([acc], f'{args.res_dir}/acc.txt')
-            if args.store_Whh:
-                np.save(f'{args.res_dir}/hh_weights_{epoch + 1:05}.npy', model.rnn1.W.weight.cpu().detach().numpy())
+            if args.store_Whh and (i + 1) % 100 == 0:
+                np.save(f'{args.res_dir}/hh_weights_{i + 1:05}.npy', model.rnn1.W.weight.cpu().detach().numpy())
 
             # -- store the trained model
             if i > args.n_train:
