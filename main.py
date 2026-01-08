@@ -266,7 +266,7 @@ def main():
                 np.save(f'{args.res_dir}/hh_weights_{i + 1:05}.npy', model.rnn1.W.weight.cpu().detach().numpy())
 
             # -- store the trained model
-            if i > args.n_train:
+            if i + 1 == args.n_train:
                 torch.save(model.state_dict(), f'{args.res_dir}/model.pth')
                 break
 
