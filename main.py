@@ -158,8 +158,8 @@ def main():
 
     # -- load data
     if args.task == 'mnist':
-        train_dataset = datasets.MNIST('./data/MNIST', train=True, transform=transforms.ToTensor(), download=False)
-        test_dataset = datasets.MNIST('./data/MNIST', train=False, transform=transforms.ToTensor(), download=False)
+        train_dataset = datasets.MNIST('./data/MNIST', train=True, transform=transforms.ToTensor(), download=True)
+        test_dataset = datasets.MNIST('./data/MNIST', train=False, transform=transforms.ToTensor(), download=True)
         train_loader = DataLoader(dataset=train_dataset, batch_size=args.batch_size, shuffle=True, drop_last=True)
         test_loader = DataLoader(dataset=test_dataset, batch_size=args.n_test, shuffle=True)  # todo: use n_test in the paper
         test_sequence, test_target = next(iter(test_loader))
