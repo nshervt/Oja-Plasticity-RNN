@@ -8,6 +8,65 @@ from contextlib import contextmanager
 from torch.nn.utils.rnn import pad_sequence
 
 
+def compute_hvp(loss, model, vector):
+    """
+    Compute the Hessian-vector product (HVP) for the current loss.
+
+    Parameters:
+        loss (torch.Tensor): The scalar loss computed from your model.
+        model (nn.Module): The model whose parameters we differentiate.
+        vector (torch.Tensor): A vector (flattened) of the same dimension as all parameters.
+
+    Returns:
+        hv (torch.Tensor): The Hessian-vector product.
+    """
+    # First, compute gradient of loss w.r.t. parameters
+    grads = torch.autograd.grad(loss, model.parameters(), create_graph=True)
+    grad_vector = torch.cat([g.contiguous().view(-1) for g in grads])
+
+    # Compute the dot product of the gradient with the vector.
+    grad_dot_vector = torch.dot(grad_vector, vector)
+
+    # Compute second derivative: gradient of the above dot product.
+    hv = torch.autograd.grad(grad_dot_vector, model.parameters(), retain_graph=True)
+    hv = torch.cat([h.contiguous().view(-1) for h in hv])
+
+    return hv
+
+def power_iteration(loss, model, num_iters=20):
+    """
+    Estimate the largest eigenvalue of the Hessian (curvature) via power iteration.
+
+    Mathematical definition:
+      - Let the Hessian be defined as H(θ) = ∇²L(θ), where L is the loss.
+      - The top eigenvalue is defined as:
+          λ_max = max_{||v||=1} v^T H(θ) v.
+
+    Parameters:
+        loss (torch.Tensor): The loss computed from your current mini-batch.
+        model (nn.Module): The model with parameters θ.
+        num_iters (int): Number of iterations for the power method.
+
+    Returns:
+        eigenvalue (float): The estimated largest eigenvalue.
+        vector (torch.Tensor): The corresponding eigenvector (flattened).
+    """
+    # Flatten all model parameters into a single vector.
+    param_vector = torch.cat([p.view(-1) for p in model.parameters()])
+
+    # Initialize a random vector with the same size.
+    vector = torch.randn_like(param_vector)
+    vector = vector / (vector.norm() + 1e-6)
+
+    eigenvalue = None
+    for _ in range(num_iters):
+        hv = compute_hvp(loss, model, vector)
+        eigenvalue = torch.dot(vector, hv)  # Rayleigh quotient
+        vector = hv / (hv.norm() + 1e-6)
+
+    return eigenvalue.item(), vector
+
+
 def fit_ellipse(x, y):
     """
     # from https://scipython.com/blog/direct-linear-least-squares-fitting-of-an-ellipse/
