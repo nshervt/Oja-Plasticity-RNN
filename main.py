@@ -9,7 +9,7 @@ from random import randrange
 from torch.utils.data import DataLoader, RandomSampler, Subset
 
 from utils import stats, log, accuracy, my_collate_fn
-from Dataset import DataProcess, AdditionDataset, CopyingDataset
+from Dataset import AdditionDataset, CopyingDataset
 
 from torchvision import datasets, transforms
 
@@ -152,9 +152,6 @@ def main():
     # -- set seed
     torch.manual_seed(args.seed)
     np.random.seed(args.seed)
-
-    # -- data params
-    data_process = DataProcess(args.n_seq, args.batch_size, device=args.device)
 
     # -- load data
     if args.task == 'mnist':
