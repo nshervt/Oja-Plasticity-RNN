@@ -6,9 +6,9 @@ import numpy as np
 
 from torch import nn
 from random import randrange
-from torch.utils.data import DataLoader, RandomSampler, Subset
+from torch.utils.data import DataLoader
 
-from utils import stats, log, accuracy, my_collate_fn
+from utils import stats, log
 from Dataset import AdditionDataset, CopyingDataset
 
 from torchvision import datasets, transforms
