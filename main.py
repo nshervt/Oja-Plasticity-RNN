@@ -254,7 +254,10 @@ def main():
             # -- evaluate
             model.eval()
             loss_, acc = stats(model, loss_func, test_sequence, test_target, args.res_dir, args.hidden_stats)
-            print(f'Epoch: {i + 1}, Loss: {loss_:.6f}, accuracy: {acc:.6f}')
+
+            # -- log
+            if (i + 1) % 100 == 0:
+                print(f'Iteration: {i + 1}, Loss: {loss_:.6f}, accuracy: {acc:.6f}')
 
             # -- store stats
             log([loss_], f'{args.res_dir}/loss.txt')
