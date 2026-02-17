@@ -321,3 +321,4 @@ def my_profiler(function_name='.', quit_code=True):
         quit()
     else:
         print(f'\nFinished profiling {function_name} . . . . . . . . . . . . . .')
+

@@ -247,3 +247,4 @@ class DataProcess:
                 reshape(self.batch_size * self.n_seq, -1, *target.shape[2:])
 
         return decision, target
+
