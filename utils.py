@@ -1,7 +1,6 @@
 import torch
 import numpy as np
 import networkx as nx
-import matplotlib.pyplot as plt
 
 from torch.nn import functional as F
 from contextlib import contextmanager
