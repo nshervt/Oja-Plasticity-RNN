@@ -9,7 +9,7 @@ from random import randrange
 from torch.utils.data import DataLoader, RandomSampler, Subset
 
 from utils import stats, log, accuracy, my_collate_fn
-from Dataset import DMTSDataset, DataProcess, AdditionDataset, CopyingDataset
+from Dataset import DataProcess, AdditionDataset, CopyingDataset
 
 from torchvision import datasets, transforms
 
