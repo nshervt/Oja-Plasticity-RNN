@@ -90,7 +90,7 @@ def parse_args():
 
     # -- data params
     parser.add_argument('--n_seq', type=int, default=1, help='.')
-    parser.add_argument('--T', type=int, default=20, help='Sequence length.')  # fixme : change to seq_length
+    parser.add_argument('--T', type=int, default=20, help='Sequence length.')
     parser.add_argument('--T0', type=int, default=5, help='Delay onset.')
     parser.add_argument('--fps', type=int, default=300, help='.')
 
