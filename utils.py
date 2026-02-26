@@ -32,6 +32,7 @@ def compute_hvp(loss, model, vector):
 
     return hv
 
+
 def power_iteration(loss, model, num_iters=20):
     """
     Estimate the largest eigenvalue of the Hessian (curvature) via power iteration.
