@@ -36,7 +36,7 @@ class MyRNN(nn.Module):
         # -- pre-activations
         pre_activation = self.W(self.g(hidden)) + inp
 
-        # -- eligibility trace
+        # -- recurrent update
         return self.alph_1 * hidden + self.alph * pre_activation
 
     def forward(self, x, hidden=None):
