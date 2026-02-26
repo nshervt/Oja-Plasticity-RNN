@@ -157,7 +157,7 @@ def main():
         train_dataset = datasets.MNIST('./data/MNIST', train=True, transform=transforms.ToTensor(), download=True)
         test_dataset = datasets.MNIST('./data/MNIST', train=False, transform=transforms.ToTensor(), download=True)
         train_loader = DataLoader(dataset=train_dataset, batch_size=args.batch_size, shuffle=True, drop_last=True)
-        test_loader = DataLoader(dataset=test_dataset, batch_size=args.n_test, shuffle=True)  # todo: use n_test in the paper
+        test_loader = DataLoader(dataset=test_dataset, batch_size=args.n_test, shuffle=True)
         test_sequence, test_target = next(iter(test_loader))
         test_sequence, test_target = test_sequence.to(args.device), test_target.to(args.device)
         test_sequence = test_sequence.reshape(-1, 1, 28 * 28).expand(-1, args.T, -1).clone()
@@ -179,8 +179,7 @@ def main():
         train_dataset = datasets.MNIST('./data/MNIST', train=True, transform=transforms.ToTensor(), download=False)
         test_dataset = datasets.MNIST('./data/MNIST', train=False, transform=transforms.ToTensor(), download=False)
         train_loader = DataLoader(dataset=train_dataset, batch_size=args.batch_size, shuffle=True, drop_last=True)
-        test_loader = DataLoader(dataset=test_dataset, batch_size=args.n_test,
-                                 shuffle=True)  # todo: use n_test in the paper
+        test_loader = DataLoader(dataset=test_dataset, batch_size=args.n_test, shuffle=True)
         test_sequence, test_target = next(iter(test_loader))
         test_sequence, test_target = test_sequence.to(args.device), test_target.to(args.device)
         test_sequence = test_sequence.reshape(-1, 28 * 28, 1)
@@ -192,8 +191,7 @@ def main():
         train_dataset = CopyingDataset(N=args.n_train, T=args.T, device=args.device)
         test_dataset = CopyingDataset(N=args.n_test, T=args.T, device=args.device)
         train_loader = DataLoader(train_dataset, batch_size=args.batch_size, shuffle=True)
-        test_loader = DataLoader(dataset=test_dataset, batch_size=args.n_test,
-                                 shuffle=True)  # todo: use n_test in the paper
+        test_loader = DataLoader(dataset=test_dataset, batch_size=args.n_test, shuffle=True)
         test_sequence, test_target = next(iter(test_loader))
         test_sequence, test_target = test_sequence.to(args.device), test_target.to(args.device)
 
