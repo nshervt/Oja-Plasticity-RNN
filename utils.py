@@ -244,8 +244,8 @@ def oja_error(h_t, w, res_dir):
     Measure deviation from the stable solution of the Oja's rule.
     """
     # -- per layer error
-    err = [((torch.matmul(h_pre, w.T) - torch.matmul(torch.matmul(h_post, w.T), w)).norm(dim=1) ** 2).mean()
-         for h_pre, h_post in zip(h_t[:, :-1, :], h_t[:, 1:, :])]
+    err = [((torch.matmul(h_pre, w.T) - torch.matmul(torch.matmul(h_post, w.T), w)).norm(dim=1) ** 2).mean() 
+            for h_pre, h_post in zip(h_t[:, :-1, :], h_t[:, 1:, :])]
     log([e.cpu().detach().numpy() for e in err], f'{res_dir}/oja_err.txt')
 
     # -- start to end error
