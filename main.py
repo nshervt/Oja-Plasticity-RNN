@@ -80,7 +80,7 @@ def parse_args():
     """
         Parse input arguments
     """
-    desc = "Pytorch implementation."
+    desc = "PyTorch implementation."
     parser = argparse.ArgumentParser(description=desc)
 
     # -- model params
