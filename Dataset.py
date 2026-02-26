@@ -86,7 +86,7 @@ class DataProcess:
         # -- reshape
         if self.n_seq > 1:  # todo: check if still works with n_seq>1
             decision = decision.view(self.batch_size, self.n_seq, -1, *decision.shape[2:]).\
-                reshape(self.batch_size*self.n_seq, -1, *decision.shape[2:])
+                reshape(self.batch_size * self.n_seq, -1, *decision.shape[2:])
             target = target.view(self.batch_size, self.n_seq, -1, *target.shape[2:]).\
                 reshape(self.batch_size * self.n_seq, -1, *target.shape[2:])
 
