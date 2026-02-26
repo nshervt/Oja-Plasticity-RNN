@@ -219,8 +219,8 @@ def main():
             # -- preprocess data
             target = target.to(args.device)
             if args.task == 'mnist':
-               sequence = sequence.reshape(-1, 1, 28 * 28).expand(-1, args.T, -1).clone().to(args.device)
-               sequence[:, args.T0:, :] = 0
+                sequence = sequence.reshape(-1, 1, 28 * 28).expand(-1, args.T, -1).clone().to(args.device)
+                sequence[:, args.T0:, :] = 0
             elif args.task == 'seqMNIST':
                 sequence = sequence.reshape(-1, 28 * 28, 1).to(args.device)
 
