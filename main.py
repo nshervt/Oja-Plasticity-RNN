@@ -221,7 +221,7 @@ def main():
             elif args.task == 'seqMNIST':
                 sequence = sequence.reshape(-1, 28 * 28, 1).to(args.device)
 
-            # -- decision  # fixme: alternate title here
+            # -- forward pass
             prediction, hidden = model(sequence, return_hidden=True)
 
             # -- loss
