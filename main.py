@@ -242,12 +242,12 @@ def main():
                         # -- y = torch.matmul(model.rnn1.g(hidden[:, j, :]), model.rnn1.W.weight)
                         y = torch.matmul(model.rnn1.g(hidden[:, j, :]), model.rnn1.W.weight)
                         model.rnn1.W.weight.data += args.reg * (torch.matmul(y.T, hidden[:, j, :]) -
-                                                    torch.matmul(torch.matmul(y.T, y), model.rnn1.W.weight.data))
+                                torch.matmul(torch.matmul(y.T, y), model.rnn1.W.weight.data))
                     elif args.oja_mode == 2:
                         # -- y = hidden[:, j+1, :]
                         model.rnn1.W.weight.data += args.reg * (torch.matmul(hidden[:, j+1, :].T, hidden[:, j, :]) -
-                                                    torch.matmul(torch.matmul(hidden[:, j+1, :].T, hidden[:, j+1, :]),
-                                                                 model.rnn1.W.weight.data))
+                                torch.matmul(torch.matmul(hidden[:, j+1, :].T, hidden[:, j+1, :]),
+                                    model.rnn1.W.weight.data))
 
             optim.step()
 
