@@ -59,7 +59,7 @@ class MyModel(nn.Module):
         self.hidden_size = hidden_size
 
         # -- recurrent layer
-        self.rnn1 = MyRNN(1., input_dim, hidden_size, activation=rnn_activation)  # todo: try relu as well.
+        self.rnn1 = MyRNN(1., input_dim, hidden_size, activation=rnn_activation)
 
         # -- output layer params
         self.fc1 = nn.Linear(hidden_size, output_dim)
