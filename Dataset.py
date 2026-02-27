@@ -43,7 +43,7 @@ class CopyingDataset(Dataset):
         self.y[:, -10:] = self.x[:, :10]
 
         # -- input to one-hot
-        self.x = F.one_hot(self.x, num_classes=10).float()  # fixme: is it ok to pass one-hot as float (1., 0.)?
+        self.x = F.one_hot(self.x, num_classes=10).float()
 
     def __len__(self):
         return len(self.x)
