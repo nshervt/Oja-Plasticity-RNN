@@ -198,8 +198,8 @@ def my_collate_fn(batch):
     trials, targets = [list(i) for i in zip(*batch)]
     sorted_idx, sorted_trials = zip(*sorted(enumerate(trials), key=lambda x: x[1].size(0), reverse=True))
 
-    # -- fet lengths of each trial
-    input_lengths = [x.size(0) for x in list(sorted_trials)]  # todo: why do we need this? perhaps for loss?
+    # -- fetch lengths of each trial
+    input_lengths = [x.size(0) for x in list(sorted_trials)]
 
     # -- pad trials and targets to the maximum length
     sorted_trials = pad_sequence(list(sorted_trials), batch_first=True)
