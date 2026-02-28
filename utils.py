@@ -265,12 +265,6 @@ def stats(model, loss_func, sequence, target, res_dir, hidden_stats=False):
         # -- compute accuracy
         acc = accuracy(prediction, target)
 
-        # # -- calculate orthonormality error
-        # orthonormality_error(model.rnn1.W, res_dir)
-        #
-        # # -- calculate Oja's error
-        # oja_error(hidden, model.rnn1.W, res_dir)
-
         if hidden_stats:
             # -- compute norm of hidden states ||h_t||
             log(list(torch.norm(hidden, dim=2).mean(dim=0).cpu().numpy()),
@@ -296,13 +290,11 @@ def stats(model, loss_func, sequence, target, res_dir, hidden_stats=False):
 @contextmanager
 def my_profiler(function_name='.', quit_code=True):
     """
-        Context manager for profiling the meta-learning model.
+        Context manager for profiling the model.
 
-    This function is used to profile the meta-learning model. It uses the
+    This function is used to profile the model. It uses the
     `torch.autograd.profiler.profile` function to profile the model and
     prints the results to the console.
-
-    :
     """
     # -- print profiling header
     print(f'\nProfiling {function_name} . . .\n')
