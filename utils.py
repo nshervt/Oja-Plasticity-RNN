@@ -98,22 +98,6 @@ def adjacency_matrix_to_tensor(G):
     return torch.tensor(adjacency_matrix)
 
 
-def my_collate_fn(batch):
-
-    # -- sort batch based on input sequence length
-    trials, targets = [list(i) for i in zip(*batch)]
-    sorted_idx, sorted_trials = zip(*sorted(enumerate(trials), key=lambda x: x[1].size(0), reverse=True))
-
-    # -- fetch lengths of each trial
-    input_lengths = [x.size(0) for x in list(sorted_trials)]
-
-    # -- pad trials and targets to the maximum length
-    sorted_trials = pad_sequence(list(sorted_trials), batch_first=True)
-    sorted_targets = pad_sequence([targets[idx] for idx in sorted_idx], batch_first=True)
-
-    return sorted_trials, sorted_targets, input_lengths
-
-
 def log(data, filename, mode='a'):
     with open(filename, mode) as f:
         np.savetxt(f, np.array(data), newline=' ', fmt='%0.6f')
