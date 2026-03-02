@@ -89,14 +89,12 @@ def parse_args():
     parser.add_argument('--rnn_activation', type=str, default='tanh', help='.')
 
     # -- data params
-    parser.add_argument('--n_seq', type=int, default=1, help='.')
     parser.add_argument('--T', type=int, default=20, help='Sequence length.')
     parser.add_argument('--T0', type=int, default=5, help='Delay onset.')
     parser.add_argument('--fps', type=int, default=300, help='.')
 
     # -- training params
     parser.add_argument('--batch_size', type=int, default=1, help='.')
-    parser.add_argument('--n_batch', type=int, default=12, help='.')
     parser.add_argument('--n_epochs', type=int, default=1, help='.')
     parser.add_argument('--n_test', type=int, default=100, help='.')
     parser.add_argument('--n_train', type=int, default=10000, help='.')
