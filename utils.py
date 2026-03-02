@@ -67,35 +67,6 @@ def power_iteration(loss, model, num_iters=20):
     return eigenvalue.item(), vector
 
 
-def fit_ellipse(x, y):
-    """
-    # from https://scipython.com/blog/direct-linear-least-squares-fitting-of-an-ellipse/
-
-    Fit the coefficients a,b,c,d,e,f, representing an ellipse described by
-    the formula F(x,y) = ax^2 + bxy + cy^2 + dx + ey + f = 0 to the provided
-    arrays of data points x=[x1, x2, ..., xn] and y=[y1, y2, ..., yn].
-
-    Based on the algorithm of Halir and Flusser, "Numerically stable direct
-    least squares fitting of ellipses'.
-
-
-    """
-
-    D1 = np.vstack([x**2, x*y, y**2]).T
-    D2 = np.vstack([x, y, np.ones(len(x))]).T
-    S1 = D1.T @ D1
-    S2 = D1.T @ D2
-    S3 = D2.T @ D2
-    T = -np.linalg.inv(S3) @ S2.T
-    M = S1 + S2 @ T
-    C = np.array(((0, 0, 2), (0, -1, 0), (2, 0, 0)), dtype=float)
-    M = np.linalg.inv(C) @ M
-    eigval, eigvec = np.linalg.eig(M)
-    con = 4 * eigvec[0] * eigvec[2] - eigvec[1]**2
-    ak = eigvec[:, np.nonzero(con > 0)[0]]
-    return np.concatenate((ak, T @ ak)).ravel()
-
-
 def cart_to_pol(coeffs):
     """
     # from https://scipython.com/blog/direct-linear-least-squares-fitting-of-an-ellipse/
