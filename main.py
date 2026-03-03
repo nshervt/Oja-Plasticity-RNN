@@ -36,6 +36,8 @@ class MyRNN(nn.Module):
         self.hidden_size = hidden_size
         self.U = nn.Linear(input_size, hidden_size, bias=False)
         self.W = nn.Linear(hidden_size, hidden_size, bias=False)
+
+        # -- activation function
         if activation == 'relu':
             self.g = nn.ReLU()
         elif activation == 'tanh':
@@ -61,10 +63,11 @@ class MyRNN(nn.Module):
         :return: torch.Tensor: Hidden pre-activations of shape
             (batch, time, hidden_size).
         """
+        # -- initialize hidden state h_0
         if hidden is None:
-            # -- set h_0
             hidden = torch.zeros(x.size(0), self.hidden_size, device=x.device)
 
+        # -- process input sequence
         x = self.U(x)
         output = []
         for i in range(x.size(1)):
