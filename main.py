@@ -15,7 +15,19 @@ from torchvision import datasets, transforms
 
 
 class MyRNN(nn.Module):
+    """
+        Recurrent layer.
+    """
     def __init__(self, alph, input_size, hidden_size, activation='tanh'):
+        """
+            Initialize recurrent layer.
+
+        :param alph: (float) Weight on the new pre-activation. The previous
+            state has weight 1 - alph.
+        :param input_size: (int) Number of input features per time step.
+        :param hidden_size: (int) Number of recurrent units.
+        :param activation: (str) Activation function ('tanh' or 'relu').
+        """
         super(MyRNN, self).__init__()
 
         # -- recurrent layer
@@ -31,7 +43,7 @@ class MyRNN(nn.Module):
 
     def recurrence(self, inp, hidden):
         """
-            Recurrence function
+            Recurrence function.
         """
         # -- pre-activations
         pre_activation = self.W(self.g(hidden)) + inp
@@ -40,6 +52,15 @@ class MyRNN(nn.Module):
         return self.alph_1 * hidden + self.alph * pre_activation
 
     def forward(self, x, hidden=None):
+        """
+            Process input sequence.
+
+        :param x: (torch.Tensor) Inputs of shape (batch, time, input_size).
+        :param hidden: (torch.Tensor, optional) Initial state of shape
+            (batch, hidden_size). Defaults to zeros.
+        :return: torch.Tensor: Hidden pre-activations of shape
+            (batch, time, hidden_size).
+        """
         if hidden is None:
             # -- set h_0
             hidden = torch.zeros(x.size(0), self.hidden_size, device=x.device)
@@ -54,7 +75,18 @@ class MyRNN(nn.Module):
 
 
 class MyModel(nn.Module):
+    """
+        Recurrent network model.
+    """
     def __init__(self, input_dim, hidden_size, output_dim, rnn_activation):
+        """
+            Initialize RNN model.
+
+        :param input_dim: (int) Number of input features per time step.
+        :param hidden_size: (int) Number of recurrent units.
+        :param output_dim: (int) Number of output units.
+        :param rnn_activation: (str) Recurrent activation ('tanh' or 'relu').
+        """
         super(MyModel, self).__init__()
         self.hidden_size = hidden_size
 
@@ -65,7 +97,16 @@ class MyModel(nn.Module):
         self.fc1 = nn.Linear(hidden_size, output_dim)
 
     def forward(self, x, hidden=None, return_hidden=False):
+        """
+            Compute final prediction.
 
+        :param x: (torch.Tensor) Inputs of shape (batch, time, input_dim).
+        :param hidden: (torch.Tensor, optional) Initial state of shape
+            (batch, hidden_size). Defaults to zeros.
+        :param return_hidden: (bool) Include the full hidden state sequence.
+        :return: Predictions of shape (batch, output_dim), optionally paired
+            with hidden pre-activations of shape (batch, time, hidden_size).
+        """
         # -- recurrent layer
         x = self.rnn1(x, hidden=hidden)
 
