@@ -186,7 +186,12 @@ def parse_args():
 
 
 def main():
+    """
+        Train and evaluate.
 
+    Load the dataset, initialize the RNN, train the model, and log evaluation
+    metrics.
+    """
     # -- parse input arguments
     args = parse_args()
 
