@@ -1,3 +1,10 @@
+"""
+PyTorch implementation of Oja's rule in recurrent neural networks (v1.0)
+
+Author: Navid Shervani-Tabar
+Date : March 3, 2026, 10:16:17
+"""
+
 import os
 import torch
 import datetime
