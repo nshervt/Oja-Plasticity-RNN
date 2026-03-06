@@ -6,10 +6,19 @@ from torch.utils.data import Dataset
 
 class AdditionDataset(Dataset):
     """
-        Generate data for addition task.
+        Addition task dataset.
+
+    A binary mask selects one value from each half of the sequence.
+    The target is the sum of the two selected values.
     """
     def __init__(self, N, T, device):
+        """
+            Generate addition samples.
 
+        :param N: (int) Number of samples.
+        :param T: (int) Sequence length. Must be positive and even.
+        :param device: (str or torch.device) Device for the tensors.
+        """
         # -- construct masking signal
         mask_signal = []
         for i in range(2):
@@ -21,9 +30,21 @@ class AdditionDataset(Dataset):
         self.y = torch.einsum('nt,nt->n', self.x[:, :, 0], self.x[:, :, 1])
 
     def __len__(self):
+        """
+            Count samples.
+
+        :return: int: Number of sequences in the dataset.
+        """
         return len(self.x)
 
     def __getitem__(self, idx):
+        """
+            Retrieve addition sample.
+
+        :param idx: (int) Sample index.
+        :return: tuple: Input of shape (T, 2) containing values and mask,
+            and the scalar sum of the selected values.
+        """
         return self.x[idx], self.y[idx]
 
 
