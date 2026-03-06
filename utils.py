@@ -57,6 +57,12 @@ def power_iteration(loss, model, num_iters=20):
 
 
 def read_args_file(file_path):
+    """
+        Read saved arguments.
+
+    :param file_path: (str) Path to the experiment's args.txt file.
+    :return: dict: Argument names and values as strings.
+    """
     args = {}
     with open(file_path, 'r') as file:
         for line in file:
