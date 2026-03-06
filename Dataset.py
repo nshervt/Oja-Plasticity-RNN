@@ -50,10 +50,19 @@ class AdditionDataset(Dataset):
 
 class CopyingDataset(Dataset):
     """
-        Generate data for copying task.
+        Copying task dataset.
+
+    After the recall cue (9), the target repeats the first ten input
+    symbols in order. All earlier target values are zero.
     """
     def __init__(self, N, T, device):
+        """
+            Generate copying samples.
 
+        :param N: (int) Number of samples.
+        :param T: (int) Delay in time steps, including the recall cue.
+        :param device: (str or torch.device) Device for the tensors.
+        """
         # -- input signal
         self.x = torch.zeros(N, T + 20, device=device).long()
         self.x[:, :10] = torch.randint(low=1, high=9, size=(N, 10), device=device)
@@ -67,9 +76,21 @@ class CopyingDataset(Dataset):
         self.x = F.one_hot(self.x, num_classes=10).float()
 
     def __len__(self):
+        """
+            Count samples.
+
+        :return: int: Number of sequences in the dataset.
+        """
         return len(self.x)
 
     def __getitem__(self, idx):
+        """
+            Retrieve copying sample.
+
+        :param idx: (int) Sample index.
+        :return: tuple: One-hot input of shape (T + 20, 10) and target
+            class indices of shape (T + 20,).
+        """
         return self.x[idx], self.y[idx]
 
 
