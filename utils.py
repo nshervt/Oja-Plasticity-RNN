@@ -80,13 +80,10 @@ def read_args_file(file_path):
 
 def adjacency_matrix_to_tensor(G):
     """
-    Convert the adjacency matrix of a graph to a PyTorch tensor.
+        Build adjacency tensor.
 
-    Parameters:
-        G (nx.Graph): The graph.
-
-    Returns:
-        torch.Tensor: The adjacency matrix tensor.
+    :param G: (nx.Graph) Input graph.
+    :return: torch.Tensor: Dense adjacency matrix in the graph's node order.
     """
     adjacency_matrix = nx.adjacency_matrix(G).todense()
 
