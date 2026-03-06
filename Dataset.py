@@ -96,13 +96,16 @@ class CopyingDataset(Dataset):
 
 class DataProcess:
     """
-        processor class.
-
+        Sequence batch processor.
     """
     def __init__(self, n_seq, batch_size, device='cpu'):
         """
-            Initialize the DataProcess object.
+            Configure sequence batches.
 
+        :param n_seq: (int) Number of sequences to join end to end.
+        :param batch_size: (int) Number of groups in the resulting batch.
+        :param device: (str or torch.device) Destination for inputs and
+            targets. Defaults to CPU.
         """
         self.n_seq = n_seq
         self.batch_size = batch_size
@@ -110,8 +113,13 @@ class DataProcess:
 
     def __call__(self, trial, target):
         """
-            Processing data.
+            Join sequences over time.
 
+        :param trial: (torch.Tensor) Inputs of shape
+            (batch_size * n_seq, time, ...).
+        :param target: (torch.Tensor) Corresponding targets.
+        :return: tuple: Inputs and targets grouped into batches of shape
+            (batch_size, n_seq * time, ...) on the configured device.
         """
         # -- reshape
         if self.n_seq > 1:
@@ -122,8 +130,13 @@ class DataProcess:
 
     def reversed(self, decision, target):
         """
-            Reversing the processing.
+            Split joined sequences.
 
+        :param decision: (torch.Tensor) Predictions of shape
+            (batch_size, n_seq * time, ...).
+        :param target: (torch.Tensor) Corresponding grouped targets.
+        :return: tuple: Predictions and targets for individual sequences
+            of shape (batch_size * n_seq, time, ...).
         """
         # -- reshape
         if self.n_seq > 1:
