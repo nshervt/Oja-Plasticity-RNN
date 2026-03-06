@@ -154,6 +154,18 @@ def oja_error(h_t, w, res_dir):
 
 
 def stats(model, loss_func, sequence, target, res_dir, hidden_stats=False):
+    """
+        Compute loss and accuracy.
+
+    :param model: (nn.Module) Recurrent model to evaluate.
+    :param loss_func: (callable) Loss function.
+    :param sequence: (torch.Tensor) Inputs of shape (batch, time, input_dim).
+    :param target: (torch.Tensor) Target labels.
+    :param res_dir: (str) Directory for hidden state statistics.
+    :param hidden_stats: (bool) Log mean hidden state norms and distances
+        to the final state, both before and after activation.
+    :return: tuple: Loss and accuracy as floats.
+    """
     with torch.no_grad():
         # -- predict
         prediction, hidden = model(sequence, return_hidden=True)
