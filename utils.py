@@ -9,24 +9,21 @@ from torch.nn.utils.rnn import pad_sequence
 
 def compute_hvp(loss, model, vector):
     """
-    Compute the Hessian-vector product (HVP) for the current loss.
+        Compute Hessian-vector product.
 
-    Parameters:
-        loss (torch.Tensor): The scalar loss computed from your model.
-        model (nn.Module): The model whose parameters we differentiate.
-        vector (torch.Tensor): A vector (flattened) of the same dimension as all parameters.
-
-    Returns:
-        hv (torch.Tensor): The Hessian-vector product.
+    :param loss: (torch.Tensor) Scalar loss with gradient tracking enabled.
+    :param model: (nn.Module) Model used to compute the loss.
+    :param vector: (torch.Tensor) Flat vector in model parameter order.
+    :return: torch.Tensor: Hessian-vector product in the same order.
     """
-    # First, compute gradient of loss w.r.t. parameters
+    # -- compute gradient of loss w.r.t. parameters
     grads = torch.autograd.grad(loss, model.parameters(), create_graph=True)
     grad_vector = torch.cat([g.contiguous().view(-1) for g in grads])
 
-    # Compute the dot product of the gradient with the vector.
+    # -- compute the dot product of the gradient with the vector.
     grad_dot_vector = torch.dot(grad_vector, vector)
 
-    # Compute second derivative: gradient of the above dot product.
+    # -- compute second derivative: gradient of the above dot product.
     hv = torch.autograd.grad(grad_dot_vector, model.parameters(), retain_graph=True)
     hv = torch.cat([h.contiguous().view(-1) for h in hv])
 
