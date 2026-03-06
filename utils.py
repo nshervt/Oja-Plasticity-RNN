@@ -132,7 +132,15 @@ def orthonormality_error(w, res_dir):
 
 def oja_error(h_t, w, res_dir):
     """
-    Measure deviation from the stable solution of the Oja's rule.
+        Log Oja errors.
+
+    Average the squared residual over consecutive time steps in each
+    sequence. For the first and last states, average across the batch.
+
+    :param h_t: (torch.Tensor) Hidden states of shape
+        (batch, time, hidden_size).
+    :param w: (torch.Tensor) Recurrent weight matrix.
+    :param res_dir: (str) Directory for oja_err.txt and oja_err_start2end.txt.
     """
     # -- per layer error
     err = [((torch.matmul(h_pre, w.T) - torch.matmul(torch.matmul(h_post, w.T), w)).norm(dim=1) ** 2).mean() 
