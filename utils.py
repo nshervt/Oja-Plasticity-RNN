@@ -119,7 +119,12 @@ def accuracy(logits, label):
 
 def orthonormality_error(w, res_dir):
     """
-    Measure the orthonormality error ||ww^T-I|| for the weight matrices of all layers.
+        Log row orthonormality error.
+
+    Append the Frobenius norm of w @ w.T - I to orth_err.txt.
+
+    :param w: (torch.Tensor) Weight matrix whose rows are compared.
+    :param res_dir: (str) Directory for the error log.
     """
     orth_err = (torch.matmul(w, w.T) - torch.eye(w.shape[0], device=w.device)).norm()
     log([orth_err.cpu().detach().numpy()], f'{res_dir}/orth_err.txt')
