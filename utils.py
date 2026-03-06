@@ -105,14 +105,11 @@ def log(data, filename, mode='a'):
 
 def accuracy(logits, label):
     """
-        Compute accuracy.
+        Compute classification accuracy.
 
-    The function computes the accuracy of the predicted logits compared to the
-    ground truth labels.
-
-    :param logits: (torch.Tensor) predicted logits,
-    :param label: (torch.Tensor) ground truth labels,
-    :return: accuracy of the predicted logits.
+    :param logits: (torch.Tensor) Class scores of shape (batch, classes).
+    :param label: (torch.Tensor) Target class indices of shape (batch,).
+    :return: float: Fraction of correctly classified samples.
     """
     # -- obtain predicted class labels
     pred = F.softmax(logits, dim=1).argmax(dim=1)
