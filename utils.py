@@ -201,11 +201,10 @@ def stats(model, loss_func, sequence, target, res_dir, hidden_stats=False):
 @contextmanager
 def my_profiler(function_name='.', quit_code=True):
     """
-        Context manager for profiling the model.
+        Profile a code block.
 
-    This function is used to profile the model. It uses the
-    `torch.autograd.profiler.profile` function to profile the model and
-    prints the results to the console.
+    :param function_name: (str) Label for the profiling output.
+    :param quit_code: (bool) Exit after printing results. Defaults to True.
     """
     # -- print profiling header
     print(f'\nProfiling {function_name} . . .\n')
