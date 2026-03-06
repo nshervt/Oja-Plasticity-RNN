@@ -4,7 +4,6 @@ import networkx as nx
 
 from torch.nn import functional as F
 from contextlib import contextmanager
-from torch.nn.utils.rnn import pad_sequence
 
 
 def compute_hvp(loss, model, vector):
