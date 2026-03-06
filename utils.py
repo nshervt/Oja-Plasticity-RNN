@@ -32,26 +32,18 @@ def compute_hvp(loss, model, vector):
 
 def power_iteration(loss, model, num_iters=20):
     """
-    Estimate the largest eigenvalue of the Hessian (curvature) via power iteration.
+        Estimate dominant Hessian eigenpair.
 
-    Mathematical definition:
-      - Let the Hessian be defined as H(θ) = ∇²L(θ), where L is the loss.
-      - The top eigenvalue is defined as:
-          λ_max = max_{||v||=1} v^T H(θ) v.
-
-    Parameters:
-        loss (torch.Tensor): The loss computed from your current mini-batch.
-        model (nn.Module): The model with parameters θ.
-        num_iters (int): Number of iterations for the power method.
-
-    Returns:
-        eigenvalue (float): The estimated largest eigenvalue.
-        vector (torch.Tensor): The corresponding eigenvector (flattened).
+    :param loss: (torch.Tensor) Scalar loss with gradient tracking enabled.
+    :param model: (nn.Module) Model used to compute the loss.
+    :param num_iters: (int) Number of power iterations. Must be positive.
+    :return: tuple: Estimated eigenvalue of largest magnitude (float) and
+        its flattened eigenvector (torch.Tensor).
     """
-    # Flatten all model parameters into a single vector.
+    # -- flatten all model parameters into a single vector.
     param_vector = torch.cat([p.view(-1) for p in model.parameters()])
 
-    # Initialize a random vector with the same size.
+    # -- initialize a random vector with the same size.
     vector = torch.randn_like(param_vector)
     vector = vector / (vector.norm() + 1e-6)
 
