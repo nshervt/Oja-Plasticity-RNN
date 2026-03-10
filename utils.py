@@ -1,6 +1,5 @@
 import torch
 import numpy as np
-import networkx as nx
 
 from torch.nn import functional as F
 from contextlib import contextmanager
@@ -75,18 +74,6 @@ def read_args_file(file_path):
         args['fps'] = 2 * int(args['frame_coef'])
 
     return args
-
-
-def adjacency_matrix_to_tensor(G):
-    """
-        Build adjacency tensor.
-
-    :param G: (nx.Graph) Input graph.
-    :return: torch.Tensor: Dense adjacency matrix in the graph's node order.
-    """
-    adjacency_matrix = nx.adjacency_matrix(G).todense()
-
-    return torch.tensor(adjacency_matrix)
 
 
 def log(data, filename, mode='a'):
