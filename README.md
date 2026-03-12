@@ -41,3 +41,34 @@ python3 main.py --task mnist --hh_dim 64 --T 50 --T0 5 \
     --batch_size 1 --n_train 18000 --lr 1.5e-4 --reg 5e-4 --oja_mode 1 \
     --seed 1 --gpu_mode 0 --store_Whh 1 --test_name bptt_oja
 ```
+
+The following arguments control the delayed MNIST task.
+
+```text
+  --task            Learning task (default: mnist)
+  --hh_dim          Number of recurrent units (default: 100)
+  --rnn_activation  Recurrent activation, tanh or relu (default: tanh)
+  --T               Total time steps per trial (default: 20)
+  --T0              Time steps with the image visible (default: 5)
+  --batch_size      Training samples per update (default: 1)
+  --n_train         Training updates per epoch (default: 10000)
+  --n_epochs        Number of training epochs (default: 1)
+  --n_test          Samples in the fixed test batch (default: 100)
+  --lr              Adam learning rate (default: 0.3)
+  --reg             Oja coefficient, zero for BPTT alone (default: 0.001)
+  --oja_mode        Oja update variant (default: 1)
+  --seed            Random seed (default: 0)
+  --gpu_mode        Use an available GPU (1) or the CPU (0) (default: 1)
+  --res             Root directory for results (default: results)
+  --test_name       Subdirectory for the run (default: ./test_mnist)
+  --store_Whh       Save recurrent weights (default: 0)
+  --hidden_stats    Log hidden state norms and distances (default: 0)
+```
+
+The examples save each run in a separate directory under `results/bptt/` or `results/bptt_oja/`.
+
+* `args.txt` records the run settings.
+* `loss.txt` and `acc.txt` record loss and accuracy on the same test batch after each update.
+* `model.pth` contains the trained model weights.
+* With `--store_Whh 1`, the script saves the initial recurrent weights in `hh_weights_00000.npy` and a new snapshot every 100 updates.
+
