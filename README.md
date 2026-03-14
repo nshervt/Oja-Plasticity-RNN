@@ -72,3 +72,19 @@ The examples save each run in a separate directory under `results/bptt/` or `res
 * `model.pth` contains the trained model weights.
 * With `--store_Whh 1`, the script saves the initial recurrent weights in `hh_weights_00000.npy` and a new snapshot every 100 updates.
 
+## Citation
+
+If you use this code in your research, please cite our [preprint](https://arxiv.org/abs/2408.08408).
+
+```bibtex
+@article{shervani2024oja,
+  title   = {{Oja's} plasticity rule overcomes several challenges of training neural networks under biological constraints},
+  author  = {Navid Shervani-Tabar and Marzieh Alireza Mirhoseini and Robert Rosenbaum},
+  journal = {arXiv preprint arXiv:2408.08408},
+  year    = {2024}
+}
+```
+
+## Questions
+
+For questions about the paper or the code, please [open an issue](https://github.com/nshervt/Oja-Plasticity-RNN/issues).
