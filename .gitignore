@@ -5,3 +5,4 @@ __pycache__/*
 deleteme.py
 .DS_Store
 res_graph/*
+*.sh
