@@ -1,6 +1,11 @@
 Oja's Plasticity Rule Overcomes Challenges of Training Neural Networks Under Biological Constraints
 ======================================
 
+![Python](https://img.shields.io/badge/Python-3.9.18-3776AB?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-2.2.0-EE4C2C?logo=pytorch&logoColor=white)
+[![License](https://img.shields.io/badge/License-CC%20BY%204.0-blue)](LICENSE)
+[![arXiv](https://img.shields.io/badge/arXiv-2408.08408-B31B1B?logo=arxiv&logoColor=white)](https://arxiv.org/abs/2408.08408)
+
 This repository contains a PyTorch implementation of the recurrent neural network (RNN) experiments described in our [paper](https://arxiv.org/abs/2408.08408). We study whether Oja's rule helps an RNN remember a handwritten digit after the image disappears.
 
 We train the same network using backpropagation through time (BPTT) alone and in combination with Oja's rule (BPTT + Oja). In the latter case, Oja's rule applies only to the recurrent weights.
