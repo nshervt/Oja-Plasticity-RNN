@@ -288,8 +288,7 @@ def main():
             # -- implement Oja's term
             if args.reg > 0:
                 for j in range(hidden.size(1) - 1):
-                    # -- y = torch.matmul(model.rnn1.g(hidden[:, j, :]), model.rnn1.W.weight)
-                    y = torch.matmul(model.rnn1.g(hidden[:, j, :]), model.rnn1.W.weight)
+                    y = model.rnn1.W(model.rnn1.g(hidden[:, j, :]))
                     model.rnn1.W.weight.data += args.reg * (torch.matmul(y.T, hidden[:, j, :]) -
                             torch.matmul(torch.matmul(y.T, y), model.rnn1.W.weight.data))
 
